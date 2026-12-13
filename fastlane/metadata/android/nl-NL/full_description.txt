@@ -1,0 +1,21 @@
+Typ een afkorting en een spatie, en GlyphRelay vervangt die door het woord of de korte tekst die jij hebt gekozen. Zo wordt <i>mail1</i> je volledige e-mailadres. Je blijft je eigen toetsenbord gebruiken.
+
+<b>Wat de app doet</b>
+<ul>
+<li>Zoveel afkortingen als je wilt, met groepen, zoeken en sorteren</li>
+<li>Elke afkorting werkt overal of alleen in apps die je kiest</li>
+<li>Voeg de datum, tijd, het weeknummer of een cursorpositie in</li>
+<li>Met backspace kan de afkorting terugkomen</li>
+<li>Tegel in de snelle instellingen om alles te pauzeren</li>
+<li>Back-up met eventueel een wachtwoord, importeren en exporteren als JSON, CSV of tekst</li>
+<li>App-slot naar keuze, licht en donker thema, Nederlands en Engels</li>
+</ul>
+
+<b>Privacy</b>
+GlyphRelay heeft geen internettoegang, geen accounts, geen advertenties en geen statistieken. Wat je typt wordt nooit opgeslagen. Wachtwoordvelden worden overgeslagen, net als velden die aangeven dat ze voor een pincode, code of betaling zijn.
+
+<b>Toegankelijkheid</b>
+Op Android kan een app alleen via toegankelijkheid tekst in andere apps vervangen. GlyphRelay gebruikt die toegang nergens anders voor. Je zet hem zelf aan en kunt hem altijd uitzetten.
+
+<b>Goed om te weten</b>
+Een vervanging is één woord of korte tekst op één regel. Apps bepalen welke velden aangepast kunnen worden, dus het werkt niet in elk veld. Vanaf Android 13 werken de meeste apps, ook Firefox.

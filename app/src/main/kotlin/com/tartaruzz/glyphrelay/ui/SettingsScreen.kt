@@ -50,6 +50,8 @@ internal fun SettingsScreen(
 ) {
     var open by rememberSaveable { mutableStateOf(Open.NOTHING) }
     val close = { open = Open.NOTHING }
+    // Above the early returns, so the manual and app picker return to the same place.
+    val scroll = rememberScrollState()
     when (open) {
         Open.BLOCKED -> {
             AppPickerScreen(stringResource(R.string.blocked_apps), settings.blockedApps, close) { apps ->
@@ -92,7 +94,7 @@ internal fun SettingsScreen(
 
     BackHandler(onBack = onBack)
     Page(stringResource(R.string.settings), onBack) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 16.dp)) {
             SectionTitle(stringResource(R.string.appearance))
             ValueRow(stringResource(settings.theme.label), stringResource(R.string.theme)) { open = Open.THEME }
             ValueRow(stringResource(settings.accent.label), stringResource(R.string.accent)) { open = Open.ACCENT }

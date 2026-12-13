@@ -176,3 +176,19 @@ Known limits:
 - Android cannot always tell a pasted or dictated space from a typed one.
 - With the cursor inside an existing word, HeliBoard can drop the first letter. This also happens with GlyphRelay turned off.
 - Not tested: Chrome and Brave, because their first start asks to accept terms. Chromium private tabs, other keyboards, listening with TalkBack, and the fingerprint lock and tile on the Samsung.
+
+## v1.0.0-rc1 results on 13 December 2026
+
+`artifacts/GlyphRelay-1.0.0-rc1-unsigned.apk`, SHA-256 `33475ead763ddb399b81adea53f20b1ef0ca08034bfb11ef14a1015d80f03967`. The checks below used `GlyphRelay-1.0.0-rc1-test.apk`, SHA-256 `449557f8785998f01766f82449b1101097cc0bbd3070319b290bb9bc6ed39e40`. That is the same build, signed with the public debug key.
+
+| Check | Where | Result |
+| --- | --- | --- |
+| 37 unit tests, 17 device tests and lint | PC and emulator | Pass, 0 lint errors |
+| Two clean release builds | PC | Identical files |
+| Permissions and libraries of the release build | PC | No internet permission. Only AndroidX, Kotlin, Guava ListenableFuture, JetBrains annotations and JSpecify, all Apache-2.0. |
+| Native and Compose fixtures, fast typing at 20 and 40 ms | Emulator | Pass, 8 of 8 runs exact |
+| Update from v0.9.0, backup with password and opening it, manual, app lock with a throwaway PIN | Emulator | Pass |
+| Firefox 162.0, one normal and two private pages, all four fields | Samsung | Expanded. Password unchanged. |
+| Update from v0.9.0 and the native plain field | Samsung | Expanded |
+
+The backup, manual and app lock checks ran on an earlier build of the same candidate. The only code change after the backup check was the scroll position in the settings. The limits of v0.9.0 still apply.

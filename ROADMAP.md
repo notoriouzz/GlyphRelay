@@ -10,6 +10,6 @@
 | 0.9.0 | Broader device, accessibility, compatibility, security and performance checks | Execute the complete specification test matrix. Record all unresolved limitations. |
 | 1.0.0 | Release candidate, source build instructions, release notes, F-Droid metadata | Pass applicable gates and prepare artifacts. Public release requires explicit approval. |
 
-v0.1.0 to v0.9.0 passed their gates on 13 December 2026. The evidence and known limits are in the [test plan](TEST_PLAN.md). The next phase is v1.0.0.
+v0.1.0 to v0.9.0 passed their gates on 13 December 2026, and v1.0.0-rc1 is ready. The evidence and known limits are in the [test plan](TEST_PLAN.md). The public release of v1.0.0 waits for the owner: approval, the signing key and a public repository.
 
 The owner decided on 13 December 2026 that a rule replaces a shortcut with a word or short text on one line. Multiline replacements are out of scope.

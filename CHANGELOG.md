@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.0-rc1 release candidate
+
+- The release build is optimized: about 3 MB in place of 34 MB.
+- The settings keep their scroll position when you return from the manual or the app picker.
+- Added store texts and screenshots for F-Droid in English and Dutch.
+- Added release instructions and a checklist to the [README](README.md).
+
 ## v0.9.0 more apps and broad tests
 
 - Shortcuts now work in Firefox, in normal and private tabs. This needs Android 13 or later.

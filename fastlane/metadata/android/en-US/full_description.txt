@@ -1,0 +1,21 @@
+Type a short code and a space, and GlyphRelay replaces it with the word or short text you chose. For example, <i>mail1</i> becomes your full email address. You keep using your own keyboard.
+
+<b>What it does</b>
+<ul>
+<li>As many shortcuts as you want, with groups, search and sorting</li>
+<li>Each shortcut works everywhere or only in apps you choose</li>
+<li>Insert the date, time, week number or a cursor position</li>
+<li>Backspace can bring the shortcut back</li>
+<li>Quick settings tile to pause everything</li>
+<li>Backup with optional password, import and export as JSON, CSV or text</li>
+<li>Optional app lock, light and dark theme, English and Dutch</li>
+</ul>
+
+<b>Privacy</b>
+GlyphRelay has no internet permission, no accounts, no ads and no analytics. What you type is never stored. Password fields are skipped, and so are fields that say they are for a PIN, code or payment.
+
+<b>Accessibility access</b>
+Android only lets an app replace text in other apps through accessibility access. GlyphRelay uses it for nothing else. You turn it on yourself and can turn it off at any time.
+
+<b>Good to know</b>
+A replacement is one word or short text on one line. Apps decide which fields can be changed, so it does not work in every field. Android 13 or later supports the most apps, including Firefox.

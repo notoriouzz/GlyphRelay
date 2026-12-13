@@ -15,13 +15,27 @@ android {
         applicationId 'com.tartaruzz.glyphrelay'
         minSdk 29
         targetSdk 37
-        versionCode 6
-        versionName '0.9.0'
+        versionCode 7
+        versionName '1.0.0-rc1'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
     buildFeatures {
         compose true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+
+    // This block is encrypted for Google Play. F-Droid refuses APKs that have it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     // The app has its own language setting, so a bundle must always contain every language.
