@@ -41,6 +41,8 @@ private val topics = listOf(
     R.string.manual_fields to R.string.manual_fields_text,
     R.string.manual_browsers to R.string.manual_browsers_text,
     R.string.manual_battery to R.string.manual_battery_text,
+    R.string.manual_files to R.string.manual_files_text,
+    R.string.manual_lock to R.string.manual_lock_text,
     R.string.manual_privacy to R.string.manual_privacy_text,
 )
 

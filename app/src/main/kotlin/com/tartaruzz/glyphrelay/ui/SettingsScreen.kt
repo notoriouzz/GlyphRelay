@@ -23,21 +23,29 @@ import androidx.compose.ui.unit.dp
 import com.tartaruzz.glyphrelay.R
 import com.tartaruzz.glyphrelay.data.Accent
 import com.tartaruzz.glyphrelay.data.DATE_FORMATS
+import com.tartaruzz.glyphrelay.data.LANGUAGES
 import com.tartaruzz.glyphrelay.data.Settings
 import com.tartaruzz.glyphrelay.data.TIME_FORMATS
 import com.tartaruzz.glyphrelay.data.ThemeMode
 import com.tartaruzz.glyphrelay.domain.render
+import java.util.Locale
 
-private enum class Open { NOTHING, THEME, ACCENT, LANGUAGE, DATE, TIME, BLOCKED, MANUAL }
+private enum class Open { NOTHING, THEME, ACCENT, LANGUAGE, DATE, TIME, BLOCKED, MANUAL, NO_LOCK, BACKUP, DELETE }
 
 @Composable
 internal fun SettingsScreen(
     settings: Settings,
     version: String,
+    secured: Boolean,
     onChange: ((Settings) -> Settings) -> Unit,
     onOpenPermission: () -> Unit,
     onOpenBattery: () -> Unit,
     onOpenKofi: () -> Unit,
+    onLock: (Boolean) -> Unit,
+    onBackup: (password: String) -> Unit,
+    onExport: () -> Unit,
+    onImport: () -> Unit,
+    onDeleteAll: () -> Unit,
     onBack: () -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(Open.NOTHING) }
@@ -74,6 +82,11 @@ internal fun SettingsScreen(
             stringResource(R.string.time_format), TIME_FORMATS.map { it to settings.example(it) },
             settings.timeFormat, close,
         ) { format -> onChange { it.copy(timeFormat = format) } }
+        Open.NO_LOCK -> ConfirmDialog(
+            stringResource(R.string.app_lock), stringResource(R.string.no_screen_lock), stringResource(R.string.ok), close,
+        ) {}
+        Open.BACKUP -> BackupDialog(close, onBackup)
+        Open.DELETE -> DeleteAllDialog(close, onDeleteAll)
         Open.NOTHING -> Unit
     }
 
@@ -125,6 +138,15 @@ internal fun SettingsScreen(
                 stringResource(R.string.battery_settings_help), stringResource(R.string.battery_settings), onOpenBattery,
             )
 
+            SectionTitle(stringResource(R.string.privacy_data))
+            ToggleRow(
+                stringResource(R.string.app_lock), settings.appLock && secured, stringResource(R.string.app_lock_help),
+            ) { on -> if (secured) onLock(on) else open = Open.NO_LOCK }
+            ValueRow(stringResource(R.string.make_backup)) { open = Open.BACKUP }
+            ValueRow(stringResource(R.string.export_rules), onClick = onExport)
+            ValueRow(stringResource(R.string.import_file), onClick = onImport)
+            ValueRow(stringResource(R.string.delete_all)) { open = Open.DELETE }
+
             SectionTitle(stringResource(R.string.help))
             ValueRow(stringResource(R.string.manual)) { open = Open.MANUAL }
             ValueRow(stringResource(R.string.show_intro)) { onChange { it.copy(introduced = false) } }
@@ -150,7 +172,9 @@ internal fun SettingsScreen(
 private fun Settings.example(pattern: String) = "{date:$pattern}".render(templateContext()).text
 
 @Composable
-private fun languages() = listOf("" to stringResource(R.string.follow_phone), "en" to "English", "nl" to "Nederlands")
+private fun languages() = LANGUAGES.map { tag ->
+    tag to if (tag.isEmpty()) stringResource(R.string.follow_phone) else Locale.forLanguageTag(tag).run { getDisplayLanguage(this) }
+}
 
 private val ThemeMode.label: Int
     get() = when (this) {

@@ -89,6 +89,7 @@ internal fun HomeScreen(
     onSettings: ((Settings) -> Settings) -> Unit,
     onOpenPermission: () -> Unit,
     onOpenSettings: () -> Unit,
+    onExport: (Set<String>) -> Unit,
     onEdit: (ruleId: String?, duplicate: Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -144,6 +145,7 @@ internal fun HomeScreen(
                         onEnable = { setEnabled(selected, true) },
                         onDisable = { setEnabled(selected, false) },
                         onMove = { moving = selected },
+                        onExport = { onExport(selected); selection = emptySet() },
                         onDelete = { delete(selected) },
                     )
                 }
@@ -270,6 +272,7 @@ private fun SelectionBar(
     onEnable: () -> Unit,
     onDisable: () -> Unit,
     onMove: () -> Unit,
+    onExport: () -> Unit,
     onDelete: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -289,6 +292,7 @@ private fun SelectionBar(
             DropdownMenu(open, { open = false }) {
                 MenuItem(R.string.enable, { open = false }, onEnable)
                 MenuItem(R.string.disable, { open = false }, onDisable)
+                MenuItem(R.string.export, { open = false }, onExport)
             }
         }
     }

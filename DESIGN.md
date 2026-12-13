@@ -43,6 +43,18 @@ Other text in braces stays as it is. Month and day names follow the app language
 
 Backspace is the undo key, so nothing has to appear on top of other apps. It works only if it is the first edit after the replacement, in the same field, within ten seconds and with exactly the expected text. It is off by default because it changes what backspace does.
 
+## Files
+
+One JSON format serves exports and backups. A backup also has `settings`. Groups are stored by name, so a file can be merged into another installation. The format has `version: 1`, and a newer version is refused with a clear message.
+
+CSV has the columns `shortcut,replacement,group,enabled,match_capitals,keep_space,apps,note`. Only the first two are required. Import accepts a comma, semicolon or tab. Cells that a spreadsheet would run as a formula get one apostrophe in front, and import removes exactly one.
+
+A backup with a password holds a magic line, the number of rounds, a salt, a nonce and the AES-GCM ciphertext. The whole header is authenticated. Files over 5 MB or 5,000 rules are refused.
+
+## Protection of stored rules
+
+The database relies on the app sandbox and the file encryption of Android. An own key in the Keystore would protect little extra on an unlocked phone, and losing that key would lose all rules. The app lock uses the system prompt, so GlyphRelay never stores a PIN.
+
 ## Midnight Pro
 
 The full interface follows the approved compact table layout in [the specification](GlyphRelay_Masterprompt.md). Use flat surfaces, Roboto system type, subdued separators, 6–12 dp radius, 48 dp touch targets, and support font scaling. Use a two-column trigger/replacement table near 30/70, with trailing actions, compact status and switch, and a bottom rule count and new-rule button. The geometry is shared by light and dark modes.

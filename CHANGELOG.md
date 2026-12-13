@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.5.0 privacy, backups and import
+
+- Added a backup of all rules, groups and settings in one file, with an optional password.
+- Added export of all rules, one group or a selection as JSON, CSV or text.
+- Added import of JSON, CSV and backups. It first shows what will change. You can keep your own rules, replace them, or restore everything.
+- Added an optional app lock that uses the fingerprint or screen lock of the phone.
+- Added Delete all data, with a confirmation.
+- Added a [privacy statement](PRIVACY.md).
+- The app now has the `USE_BIOMETRIC` permission for the app lock. It still has no internet permission.
+
 ## v0.4.0 dates, undo and quick switch
 
 - Replacements can contain the date, the time, the week number and a cursor position. The editor has a button for each and shows the result while you type.

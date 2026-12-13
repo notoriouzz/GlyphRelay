@@ -124,3 +124,19 @@ APK `artifacts/GlyphRelay-0.4.0-debug.apk`, SHA-256 `fb800a1f51bb6d83380f618813c
 | Update from v0.3.0 | Samsung | Service connected. `mail1 ` expanded in the native plain field. |
 
 Undo keeps the field text in memory for at most ten seconds and never writes it to storage. Undo was not checked in browsers. The tile was not checked on the Samsung.
+
+## v0.5.0 results on 13 December 2026
+
+APK `artifacts/GlyphRelay-0.5.0-debug.apk`, SHA-256 `f62f5c7d73ff96723d0bc02c76b5e11d08f98f2ad9715f61ff589c58b86b45fc`.
+
+| Check | Where | Result |
+| --- | --- | --- |
+| 33 unit tests. New cases cover CSV round trips, spreadsheet formulas, broken CSV with line number, skip and replace, duplicates inside a file, restore, and a backup with a wrong password or any damaged part. | PC | Pass |
+| 16 device tests. New cases cover export and import of every format, a password backup, 11 hostile or broken files and unknown settings. No failed import changed a rule. | Emulator | Pass |
+| Backup with password through the Android file picker, then restore with a wrong and the right password | Emulator | Wrong password gives a message and changes nothing. The right one restores all 9 rules after a second confirmation. |
+| CSV export of one group | Emulator | Only that group, readable as UTF-8 |
+| App lock with a throwaway PIN on the emulator | Emulator | Asks at start and at every return, also after the file picker. Cancel keeps it locked. Rotation keeps it open. Unsaved edits survive. Shortcuts keep working in other apps. Turns itself off when the phone has no screen lock. |
+| Delete all data | Emulator | App storage is empty, accessibility access is off and exported files remain. |
+| Update from v0.4.0 | Samsung | Service connected. `mail1 ` expanded in the native plain field. |
+
+The app lock was not tried with a fingerprint or on the Samsung, because that needs the owner. A failed write halfway through a database save is covered by the v0.2.0 rollback test.
