@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fixture_name">GlyphRelay Fixture</string>
+    <string name="instructions">Use only test text. Type mail1 and a space in each text field. For the demo PIN, type 1234. This form has no submit action.</string>
+    <string name="normal_field">Plain text</string>
+    <string name="email_field">Email</string>
+    <string name="password_field">Test password</string>
+    <string name="pin_field">Test PIN</string>
+    <string name="multiline_field">Multiline text</string>
+    <string name="prepare_middle">Prepare middle-cursor test</string>
+    <string name="check_results">Check results</string>
+    <string name="empty">Empty</string>
+    <string name="pass">Pass</string>
+    <string name="fail">Check text or cursor</string>
+    <string name="result_row">%1$s · %2$s</string>
+</resources>

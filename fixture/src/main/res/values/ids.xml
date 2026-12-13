@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="normal_field" />
+    <item type="id" name="email_field" />
+    <item type="id" name="password_field" />
+    <item type="id" name="pin_field" />
+    <item type="id" name="multiline_field" />
+    <item type="id" name="prepare_button" />
+    <item type="id" name="check_button" />
+    <item type="id" name="result" />
+</resources>

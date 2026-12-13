@@ -1,0 +1,36 @@
+# GlyphRelay design
+
+## v0.1.0 proof of concept
+
+Use Kotlin and a small Compose setup screen for a single example rule, an expansion toggle, and a user-controlled Android accessibility settings link. A separate native fixture owns the normal, email, password, PIN and multiline fields. It contains only synthetic data and has no submission controls. The app management UI is outside expansion scope.
+
+1. Filter accessibility text-change events to a one-character insertion and reject protected, unknown, unfocused, invisible or uneditable sources. Require both text and selection actions. Read node text only after field eligibility is established. A focus event only requests the focused node, without reading it, because Chromium sends no text events before that.
+2. Require the event and live text to agree on a single inserted literal U+0020 at the collapsed cursor. Match the complete configured trigger immediately before it. Letters, digits, combining marks, connector punctuation and format characters prevent a left word boundary. Offsets use UTF-16 and edits must align with Unicode code-point boundaries.
+3. Write the new text via `ACTION_SET_TEXT`. When the old field has a suffix, check that the replacement and post-action selection agree before restoring the intended cursor through `ACTION_SET_SELECTION`. Refresh the node before editing. The actions are separate Android calls, so apps with unpredictable selection can still fail restoration. See [AccessibilityEvent](https://developer.android.com/reference/android/view/accessibility/AccessibilityEvent) and [AccessibilityNodeInfo](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo).
+4. Hold only the chosen rule outside an event. Keep field text inside the callback, exclude identifiable sensitive hints and field IDs, and emit no input or replacement contents in logs. Reject bulk inserts and substitutions based on event counts. Android can expose individual typed, pasted or dictated spaces identically.
+
+## Midnight Pro
+
+The full interface follows the approved compact table layout in [the specification](GlyphRelay_Masterprompt.md). Use flat surfaces, Roboto system type, subdued separators, 6–12 dp radius, 48 dp touch targets, and support font scaling. Use a two-column trigger/replacement table near 30/70, with trailing actions, compact status and switch, and a bottom rule count and new-rule button. The geometry is shared by light and dark modes.
+
+| Role | Dark | Light |
+| --- | --- | --- |
+| Background | `#101318` | `#F7F8FC` |
+| Surface | `#1D232D` | `#FFFFFF` |
+| Header and search | `#252D38` | `#E9EDF6` |
+| Border | `#2C3440` | `#E5E9F2` |
+| Icon tile | `#242B3E` | `#E0E6FA` |
+| Selected tab | `#303B56` | `#DDE4FA` |
+| Primary | `#9DAFFF` | `#5266BA` |
+| Main text | `#F1F3F8` | `#172033` |
+| Accent text | `#C4D0FF` | `#4359A6` |
+| Secondary | `#A5ABBA` | `#536078` |
+| Replacement | `#D8DDE6` | `#334057` |
+
+Use the specified T and chevron geometry in a 64 by 64 viewBox, with system-adaptive and monochrome launcher variants. Check text contrast at 4.5:1 or above and preserve accessible names and focus order.
+
+UI/UX Pro Max 2.15.0 was available globally. The low-motion, high-density search returned Flat Design, Roboto, and visible-focus guidance. The Jetpack Compose search supported semantic labels, shared typography, and stable test selectors. The approved Midnight Pro tokens and layout govern implementation.
+
+## Observed compatibility
+
+On the physical Android 17 test phone, HeliBoard triggered expansion in native EditText plain, email and multiline fields, and in plain and email web fields in a Chromium WebView browser. Firefox omits the cursor position and the advertised text action. Chromium omits the input type of multiline web fields. GlyphRelay requires all three, so those fields stay as typed. See [TEST_PLAN.md](TEST_PLAN.md) for the recorded matrix.

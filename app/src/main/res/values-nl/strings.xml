@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GlyphRelay</string>
+    <string name="disclosure">GlyphRelay kan afkortingen vervangen in geschikte velden terwijl je je eigen toetsenbord gebruikt. Met toegankelijkheidstoegang controleert het het actieve veld en voert het de vervanging uit. Je typgeschiedenis wordt nooit opgeslagen.</string>
+    <string name="expansion">Tekstvervanging</string>
+    <string name="state_permission">Inactief · Toegankelijkheidstoegang vereist</string>
+    <string name="state_waiting">Inactief · Wacht op verbinding met Android</string>
+    <string name="expansion_state_off">Inactief · Tekstvervanging staat uit</string>
+    <string name="state_no_rule">Inactief · Sla een regel op om te beginnen</string>
+    <string name="expansion_state_on">Actief</string>
+    <string name="open_settings">Toegankelijkheidsinstellingen openen</string>
+    <string name="trigger">Afkorting</string>
+    <string name="replacement">Vervanging</string>
+    <string name="keep_space">Activerende spatie behouden</string>
+    <string name="case_sensitive">Hoofdletters en kleine letters exact vergelijken</string>
+    <string name="save_rule">Regel opslaan</string>
+    <string name="saved">Regel opgeslagen</string>
+    <string name="invalid_rule">Voer een afkorting zonder spaties en een vervanging in.</string>
+    <string name="fixture_help">Open GlyphRelay Fixture en typ de afkorting gevolgd door een spatie met HeliBoard.</string>
+    <string name="service_description">Vervangt opgeslagen afkortingen in actieve, geschikte tekstvelden. Je toetsenbord blijft actief en je typgeschiedenis wordt nooit opgeslagen.</string>
+</resources>

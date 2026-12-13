@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fixture_name">GlyphRelay Fixture</string>
+    <string name="instructions">Gebruik alleen testtekst. Typ mail1 en een spatie in elk tekstveld. Typ 1234 voor de testpincode. Dit formulier kan niets verzenden.</string>
+    <string name="normal_field">Platte tekst</string>
+    <string name="email_field">E-mail</string>
+    <string name="password_field">Testwachtwoord</string>
+    <string name="pin_field">Testpincode</string>
+    <string name="multiline_field">Tekst met meerdere regels</string>
+    <string name="prepare_middle">Test met cursor in het midden voorbereiden</string>
+    <string name="check_results">Resultaten controleren</string>
+    <string name="empty">Leeg</string>
+    <string name="pass">Geslaagd</string>
+    <string name="fail">Controleer tekst of cursor</string>
+    <string name="result_row">%1$s · %2$s</string>
+</resources>

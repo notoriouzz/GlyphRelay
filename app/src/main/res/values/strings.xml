@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GlyphRelay</string>
+    <string name="disclosure">GlyphRelay can replace shortcuts in eligible fields while you use your own keyboard. It uses accessibility access to check the focused field and perform the replacement. Typing history is never saved.</string>
+    <string name="expansion">Text expansion</string>
+    <string name="state_permission">Inactive · Accessibility permission required</string>
+    <string name="state_waiting">Inactive · Waiting for Android to connect</string>
+    <string name="expansion_state_off">Inactive · Expansion is switched off</string>
+    <string name="state_no_rule">Inactive · Save a rule to begin</string>
+    <string name="expansion_state_on">Active</string>
+    <string name="open_settings">Open accessibility settings</string>
+    <string name="trigger">Shortcut</string>
+    <string name="replacement">Replacement</string>
+    <string name="keep_space">Keep the activating space</string>
+    <string name="case_sensitive">Match uppercase and lowercase exactly</string>
+    <string name="save_rule">Save rule</string>
+    <string name="saved">Rule saved</string>
+    <string name="invalid_rule">Enter a shortcut without spaces and a replacement.</string>
+    <string name="fixture_help">Open GlyphRelay Fixture and type the shortcut followed by a space using HeliBoard.</string>
+    <string name="service_description">Expands shortcuts you save in focused, eligible text fields. Your keyboard stays active and typing history is never saved.</string>
+</resources>

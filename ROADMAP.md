@@ -1,0 +1,13 @@
+# Roadmap
+
+| Version | Scope | Acceptance gate |
+| --- | --- | --- |
+| 0.1.0 | Kotlin matcher, accessibility service, configuration screen, separate test fixture | Confirm typing with HeliBoard on the physical phone. Verify cross-app expansion, email, no trailing space, cursor, surrounding text, recursion, and secure-field exclusions. Check available browsers. |
+| 0.2.0 | Persistent CRUD, groups, app scopes, search, sorting, validation, bulk actions, delete undo | Verify persistence, duplicate scope handling, group deletion preserving rules, and all list actions. |
+| 0.3.0 | Midnight Pro, onboarding, themes, languages, branding, manual | Verify English and Dutch, dark and light, font scaling, navigation and accessibility. |
+| 0.4.0 | Templates, relative dates, cursor marker, expansion undo where reliable, Quick Settings | Verify deterministic template output, safe transient undo, and service state across lifecycles. |
+| 0.5.0 | Privacy, app lock, encryption, import/export, backups and reset | Test defensive parsing, transactional restoral, data protection and rollback. |
+| 0.9.0 | Broader device, accessibility, compatibility, security and performance checks | Execute the complete specification test matrix. Record all unresolved limitations. |
+| 1.0.0 | Release candidate, source build instructions, release notes, F-Droid metadata | Pass applicable gates and prepare artifacts. Public release requires explicit approval. |
+
+v0.1.0 passed its gate on 13 December 2026 with recorded [browser limits](TEST_PLAN.md). The next phase is v0.2.0.

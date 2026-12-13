@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>GlyphRelay browser fixture</title>
+  <style>
+    body { font: 1rem system-ui; margin: 24px auto; max-width: 32rem; padding: 0 16px; }
+    label { display: block; margin: 12px 0 4px; }
+    input, textarea { box-sizing: border-box; font: inherit; margin: 0; min-height: 48px; width: 100%; }
+  </style>
+</head>
+<body>
+  <h1>GlyphRelay browser fixture</h1>
+  <p>Type the synthetic shortcut <strong>mail1</strong> followed by a space using HeliBoard.</p>
+  <label for="plain">Plain text</label>
+  <input id="plain" type="text" autocomplete="off" spellcheck="false">
+  <label for="email">Demo email</label>
+  <input id="email" type="email" autocomplete="off" spellcheck="false">
+  <label for="password">Demo password</label>
+  <input id="password" type="password" autocomplete="new-password">
+  <label for="multiline">Multiline</label>
+  <textarea id="multiline" rows="3" autocomplete="off"></textarea>
+  <script>
+    // Reports outcome names only to the loopback test server log, so private tabs need no screenshot.
+    const expanded = "mail1@hotmail.com";
+    for (const field of document.querySelectorAll("input, textarea")) {
+      let timer;
+      field.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const value = field.value;
+          const atEnd = field.type === "email" || field.selectionStart === value.length;
+          const outcome = value === expanded ? (atEnd ? "EXPANDED" : "EXPANDED_WRONG_CURSOR")
+            : value.trimEnd() === "mail1" ? "UNCHANGED" : "OTHER";
+          fetch(`/?field=${field.id}&outcome=${outcome}`);
+        }, 1000);
+      });
+    }
+  </script>
+</body>
+</html>

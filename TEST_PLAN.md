@@ -1,0 +1,76 @@
+# Test plan
+
+## v0.1.0 acceptance matrix
+
+Start in the dedicated GlyphRelay Fixture app. Use only its synthetic data or fresh synthetic browser fields. Keep HeliBoard selected and type through its visible keys. ADB-injected characters can diagnose the adapter but do not count as HeliBoard verification.
+
+| Check | Expected result | Status |
+| --- | --- | --- |
+| Normal and email fields | `mail1` stays until a literal space. The space yields `mail1@hotmail.com` without trailing space. No form submits. | Pass on the physical Samsung with HeliBoard on-screen taps. |
+| Surrounding text and cursor | In a multiline sample, type at the designated gap. The text on either side is identical and the cursor is immediately after the expansion. | Pass. The fixture checked the emoji prefix, newline, suffix and collapsed UTF-16 cursor. |
+| Full boundary and recursion | `xmail1 ` stays unchanged. After expansion the app does not expand its own edit. | Pass. The longer word was left as typed and the existing expansion remained stable. Unit tests also cover action-generated edits. |
+| Protected fields | Password and PIN fields never expand. | Password pass with the literal space. PIN input passed for `1234`. Its numeric keyboard offered no literal space, so PIN activation exclusion was verified by the input-type unit test. |
+| Browser | Use a safe synthetic normal tab and private tab if available. Record compatibility and restrictions by browser. | Checked, with limits. Jelly 17 on Android WebView 158 expands plain and email fields and leaves the password unchanged. Its multiline field and all Firefox 162 fields stay as typed, in normal and private tabs. See browser results below. |
+| Permission and APK checks | Disabled service does not expand. Inspect both APKs for network permission, then check AndroidRuntime for crashes. | Pass. With the in-app switch off, `mail1 ` stayed as typed in native and web fields. Switching it on again restored expansion, also in a web page that was already open. No internet permission and no crashes. |
+
+## Build and installation
+
+```powershell
+.\gradlew.bat :app:assembleDebug :fixture:assembleDebug :app:testDebugUnitTest :app:lintDebug :fixture:lintDebug
+adb devices -l
+adb -s <serial> install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s <serial> install -r fixture/build/outputs/apk/debug/fixture-debug.apk
+adb -s <serial> shell am start -n com.tartaruzz.glyphrelay/.MainActivity
+adb -s <serial> shell am start -n com.tartaruzz.glyphrelay.fixture/.FixtureActivity
+adb -s <serial> logcat -d -s AndroidRuntime
+```
+
+Enable GlyphRelay through Android's accessibility settings with the owner's explicit interaction. Leave existing phone settings, apps, keyboard and data intact.
+
+## Evidence
+
+- Physical target `R3CT50YBMPA` is a Samsung SM-S906B on Android 17/API 37. HeliBoard (`helium314.keyboard/.latin.LatinIME`) stayed active throughout the device checks.
+- Emulator inventory contains `Medium_Phone_API_37.0`. Android 10/API 29 coverage will be tracked separately.
+- Release checklist: record unit, lint and device evidence, APK version and SHA-256, verify dependency licenses and APK permissions, confirm the local phase commit, then request approval for distribution.
+
+## Candidate verification on 13 December 2026
+
+- Built with Android Studio JDK 25.0.4, Gradle wrapper 9.6.0, AGP 9.5.3, Kotlin 2.5.0, Compose BOM 2026.12.00 and Activity Compose 1.13.0. The main app uses compile SDK 37.1 for Compose. Both APKs support API 29 and target 37.
+- Ran `.\gradlew.bat --offline :app:assembleDebug :fixture:assembleDebug :app:testDebugUnitTest :app:lintDebug :fixture:lintDebug --console=plain`. Nine unit tests passed and both lint tasks completed with warnings and no errors. Launcher artwork is scheduled for v0.3.0.
+- Verified both debug signatures with `apksigner verify` and inspected both packaged manifests with `aapt2 dump permissions`. Both APKs disable automatic backup and exclude app data from device transfer. No internet permission was present.
+- After the owner enabled accessibility access in Android Settings, typed through HeliBoard’s visible keys in the installed fixture. The fixture recorded `normal=PASS email=PASS password=PASS pin=EMPTY multiline=PASS` before the PIN check and `pin=PASS` after the numeric check. The fixture emits assertion outcomes only.
+- The first candidate (SHA-256 `cd56d62c…`) did not expand in Firefox or Jelly. The browser results below describe the cause and the fix.
+
+## Browser results on 13 December 2026
+
+The final v0.1.0 APK (SHA-256 `de9c67c3…`) was installed on the Samsung. All checks used HeliBoard's visible keys. The native fixture recorded `normal=PASS email=PASS password=PASS pin=PASS multiline=PASS` with this APK.
+
+| Browser | Plain | Email | Password | Multiline |
+| --- | --- | --- | --- | --- |
+| Jelly 17, WebView 158.0.8127.92 | Expanded | Expanded | Unchanged, as required | Not supported |
+| Firefox 162.0 normal | Not supported | Not supported | Not tested | Not tested |
+| Firefox 162.0 private | Not supported | Not supported | Not tested | Not tested |
+
+The Firefox email checks ran on the first candidate. The final APK repeated the plain field in both tab types.
+
+A temporary build logged event and node metadata without any text. It was never committed and has been replaced on the phone.
+
+- Chromium sent no text events at all until a service requested a node. The service now also receives `typeViewFocused` and requests the focused node once, without reading it. This fixed Jelly from a cold start.
+- Chromium reports input type 0 for a `<textarea>`. GlyphRelay rejects unknown input types by design, and a unit test covers this.
+- Firefox exposes the focused field and its text events, but reports selection `-1..-1` and does not advertise `ACTION_SET_TEXT`. GlyphRelay requires both before it edits a field. [GeckoView](https://searchfox.org/firefox-main/source/mobile/android/geckoview/src/main/java/org/mozilla/geckoview/SessionAccessibility.java) does handle the action when it is sent, so support would mean relaxing those two checks.
+- Brave is installed but has never been set up. Its first-run prompts need the owner's choices, so it was left untested. Chromium incognito is also untested.
+
+## Browser fixture
+
+Serve only the synthetic HTML on PC loopback, then forward that port over USB ADB. Open `http://127.0.0.1:8765/` in a fresh normal or private tab. Keep browser testing limited to the fixture.
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1 --directory fixture/browser
+adb -s <serial> reverse --no-rebind tcp:8765 tcp:8765
+# The page reports outcome names (EXPANDED, UNCHANGED, OTHER) in this server log. Private tabs block screenshots.
+# A capitalized `Mail1` from automatic capitalization is logged as OTHER. OTHER also appears during slow typing.
+# Run this after the test to remove the test tunnel, then stop the Python process.
+adb -s <serial> reverse --remove tcp:8765
+```
+
+The test tunnel and server were stopped on 13 December 2026. The v0.1.0 gate passed with the browser limits listed above. APKs, hashes and test notes are in `artifacts/`.
