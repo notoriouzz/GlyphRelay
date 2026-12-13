@@ -18,6 +18,14 @@ Use Kotlin and a small Compose setup screen for a single example rule, an expans
 - If several rules match, the longest shortcut wins.
 - The app picker sees apps with a launcher icon through a narrow `<queries>` entry. GlyphRelay does not request access to all packages.
 
+## Field types
+
+GlyphRelay reads a field only when its input type is ordinary text. Jetpack Compose (measured with BOM 2026.12.00) and multiline web fields in Chromium report type 0, which says nothing. Compose does mark a hidden password, but a password shown as plain text looks the same as any other field. These fields are therefore skipped unless the user turns on Unrecognized fields. With that setting on, the labels inside the field are checked for words such as password, PIN and code.
+
+## Language and theme
+
+One small mechanism covers Android 10 and later: the activity wraps its context with the chosen locale. Accents change only the primary, accent text, selected tab and icon tile roles. A unit test checks their contrast.
+
 ## Midnight Pro
 
 The full interface follows the approved compact table layout in [the specification](GlyphRelay_Masterprompt.md). Use flat surfaces, Roboto system type, subdued separators, 6–12 dp radius, 48 dp touch targets, and support font scaling. Use a two-column trigger/replacement table near 30/70, with trailing actions, compact status and switch, and a bottom rule count and new-rule button. The geometry is shared by light and dark modes.

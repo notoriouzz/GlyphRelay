@@ -35,11 +35,11 @@ class ExpansionService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED ||
             event.isPassword || event.addedCount != 1 || event.removedCount != 0 ||
             event.action == AccessibilityNodeInfo.ACTION_SET_TEXT ||
-            event.packageName == null || event.packageName.toString() == packageName ||
-            keyguard.isKeyguardLocked
+            event.packageName == null || keyguard.isKeyguardLocked
         ) return
 
-        val rules = activeRules() ?: return
+        val target = event.packageName.toString()
+        val rules = activeRules(target) ?: return
         // Only a typed space can trigger a rule, so every other edit stops here without reading the field.
         val eventText = event.text.singleOrNull() ?: return
         if (eventText.getOrNull(event.fromIndex) != ' ') return
@@ -54,7 +54,7 @@ class ExpansionService : AccessibilityService() {
             if (!text.contentEquals(eventText)) return
 
             val before = event.beforeText ?: return
-            val edit = rules.planFor(event.packageName.toString(), before, text, event.fromIndex, cursor) ?: return
+            val edit = rules.planFor(target, before, text, event.fromIndex, cursor) ?: return
             if (node.maxTextLength >= 0 && edit.text.length > node.maxTextLength) return
             if (!node.refresh() || !eligible(node) || node.textSelectionStart != cursor ||
                 node.textSelectionEnd != cursor || !text.contentEquals(node.text)
@@ -90,25 +90,48 @@ class ExpansionService : AccessibilityService() {
         if (event.isPassword || event.packageName == null ||
             event.packageName.toString() == packageName || keyguard.isKeyguardLocked
         ) return
-        if (activeRules() == null) return
+        if (activeRules(event.packageName.toString()) == null) return
         val node = event.source ?: return
         @Suppress("DEPRECATION")
         if (Build.VERSION.SDK_INT < 33) node.recycle()
     }
 
-    private fun activeRules(): List<Rule>? =
-        if (app.settings.state.value.enabled) app.library.state.value?.rules?.ifEmpty { null } else null
+    private fun activeRules(target: String): List<Rule>? {
+        val settings = app.settings.state.value
+        if (!settings.enabled || target in settings.blockedApps) return null
+        val rules = app.library.state.value?.rules ?: return null
+        return (if (target == packageName) rules + DEMO_RULE else rules).ifEmpty { null }
+    }
 
     private fun eligible(node: AccessibilityNodeInfo): Boolean =
         node.isFocused && node.isVisibleToUser && node.isEnabled && node.isEditable &&
             !node.isPassword && (Build.VERSION.SDK_INT < 34 || !node.isAccessibilityDataSensitive) &&
-            allowsTextInput(node.inputType) &&
+            acceptsText(node) &&
             !listOf(node.hintText, node.viewIdResourceName, node.contentDescription).any(::isSensitiveLabel) &&
             node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT } &&
             node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_SELECTION }
 
+    private fun acceptsText(node: AccessibilityNodeInfo): Boolean = when {
+        // In this app only the test field may expand, never the rule editor.
+        node.packageName?.toString() == packageName -> node.viewIdResourceName == TEST_FIELD
+        // Compose and some web fields report no type at all, not even for a password that is shown.
+        // The user has to allow those. The labels inside the field are then checked as well.
+        node.inputType == InputType.TYPE_NULL ->
+            app.settings.state.value.untypedFields && childLabels(node).none(::isSensitiveLabel)
+        else -> allowsTextInput(node.inputType)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun childLabels(node: AccessibilityNodeInfo): List<CharSequence?> =
+        (0 until node.childCount).flatMap { index ->
+            val child = node.getChild(index) ?: return@flatMap emptyList()
+            listOf(child.text, child.contentDescription).also { if (Build.VERSION.SDK_INT < 33) child.recycle() }
+        }
+
     companion object {
         internal val bound = MutableStateFlow(false)
+        internal const val TEST_FIELD = "glyphrelay_test_field"
+        internal val DEMO_RULE = Rule("demo1", "demo1@example.com")
         private const val MAX_FIELD_LENGTH = 32_768
     }
 }

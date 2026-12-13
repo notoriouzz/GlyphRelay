@@ -10,9 +10,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -20,9 +22,12 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tartaruzz.glyphrelay.data.Settings
+import com.tartaruzz.glyphrelay.data.ThemeMode
 import com.tartaruzz.glyphrelay.domain.Library
 import com.tartaruzz.glyphrelay.domain.Rule
+import com.tartaruzz.glyphrelay.domain.moveToGroup
 import com.tartaruzz.glyphrelay.domain.save
+import com.tartaruzz.glyphrelay.domain.saveGroup
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -42,14 +47,15 @@ class RulesUiTest {
     private val library get() = app.library.state.value!!
 
     private fun text(id: Int, vararg args: Any) = app.getString(id, *args)
-    private fun click(id: Int) = compose.onNodeWithText(text(id)).performClick()
+    private fun click(label: String) = compose.onNodeWithText(label).performClick()
+    private fun click(id: Int) = click(text(id))
     private fun options(trigger: String) =
         compose.onNodeWithContentDescription(text(R.string.options_for, trigger)).performClick()
 
     @Before
     fun start() {
         check(Build.HARDWARE == "ranchu") { "Emulator only: this test deletes rules" }
-        app.settings.update { Settings() }
+        app.settings.update { Settings(introduced = true) }
         runBlocking {
             app.library.load()
             app.library.update {
@@ -126,6 +132,46 @@ class RulesUiTest {
         compose.onNode(hasText(text(R.string.search)) and hasClickAction()).performTextInput("second")
         compose.onNodeWithText("second text").assertIsDisplayed()
         compose.onNodeWithText("first text").assertDoesNotExist()
+    }
+
+    @Test
+    fun theChosenGroupIsStillOpenAfterEditing() {
+        runBlocking { app.library.update { it.saveGroup("g", "Werk").moveToGroup(setOf("1"), "g") } }
+        click("Werk")
+        compose.onNodeWithText("second text").assertDoesNotExist()
+        click("first text")
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        compose.onNodeWithText("first text").assertIsDisplayed()
+        compose.onNodeWithText("second text").assertDoesNotExist()
+    }
+
+    @Test
+    fun settingsApplyToNewRulesAndChangeTheLanguage() {
+        compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
+        click(R.string.keep_space)
+        click(R.string.theme)
+        click(R.string.theme_dark)
+        click(R.string.language)
+        click("Nederlands")
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Uiterlijk").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(Settings(introduced = true, keepSpace = true, theme = ThemeMode.DARK, language = "nl"), app.settings.state.value)
+        click("Taal")
+        click("English")
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Appearance").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Manual").performScrollTo().performClick()
+        click("Shortcuts")
+        compose.onNodeWithText("xmail1", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theIntroductionShowsOnceAndCanBeReopened() {
+        compose.onNodeWithContentDescription(text(R.string.settings)).performClick()
+        compose.onNodeWithText(text(R.string.show_intro)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.intro_what)).assertIsDisplayed()
+        // Wording depends on whether the service is switched on in this emulator.
+        compose.onNode(hasText(text(R.string.intro_done)) or hasText(text(R.string.intro_later))).performClick()
+        compose.waitUntil(5_000) { app.settings.state.value.introduced }
+        compose.onNodeWithText(text(R.string.intro_what)).assertDoesNotExist()
     }
 
     @Test

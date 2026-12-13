@@ -40,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -87,6 +88,7 @@ internal fun HomeScreen(
     status: ServiceStatus,
     onSettings: ((Settings) -> Settings) -> Unit,
     onOpenPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
     onEdit: (ruleId: String?, duplicate: Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -134,10 +136,9 @@ internal fun HomeScreen(
     Surface(Modifier.fillMaxSize()) {
         Box(Modifier.safeDrawingPadding().imePadding()) {
             Column(Modifier.fillMaxSize()) {
-                if (selected.isEmpty()) {
-                    TitleBar()
-                } else {
-                    SelectionBar(
+                val top: @Composable (Modifier) -> Unit = { modifier ->
+                    if (selected.isEmpty()) TitleBar(modifier, onOpenSettings) else SelectionBar(
+                        modifier,
                         count = selected.size,
                         onClose = { selection = emptySet() },
                         onEnable = { setEnabled(selected, true) },
@@ -146,17 +147,37 @@ internal fun HomeScreen(
                         onDelete = { delete(selected) },
                     )
                 }
-                StatusBar(status, settings.enabled, onOpenPermission) { on -> onSettings { it.copy(enabled = on) } }
-                SearchBar(query, { query = it }, settings.sort) { sort -> onSettings { it.copy(sort = sort) } }
-                GroupTabs(
-                    groups = library.groups.sortedBy(Group::position),
-                    selected = group,
-                    onSelect = { groupId = it },
-                    onAdd = { naming = Group("", "") },
-                    onRename = { naming = it },
-                    onShift = { id, by -> scope.launch { store.update { it.shiftGroup(id, by) } } },
-                    onDelete = { deletingGroup = it },
-                )
+                val state: @Composable (Modifier) -> Unit = { modifier ->
+                    StatusBar(modifier, status, settings.enabled, onOpenPermission) { on ->
+                        onSettings { it.copy(enabled = on) }
+                    }
+                }
+                val search: @Composable (Modifier) -> Unit = { modifier ->
+                    SearchBar(modifier, query, { query = it }, settings.sort) { sort -> onSettings { it.copy(sort = sort) } }
+                }
+                val tabs: @Composable (Modifier) -> Unit = { modifier ->
+                    GroupTabs(
+                        modifier,
+                        groups = library.groups.sortedBy(Group::position),
+                        selected = group,
+                        onSelect = { groupId = it },
+                        onAdd = { naming = Group("", "") },
+                        onRename = { naming = it },
+                        onShift = { id, by -> scope.launch { store.update { it.shiftGroup(id, by) } } },
+                        onDelete = { deletingGroup = it },
+                    )
+                }
+                // A phone on its side has little height, so the bars share two rows there.
+                if (LocalConfiguration.current.screenHeightDp < 480) {
+                    for ((left, right) in listOf(top to state, search to tabs)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            left(Modifier.weight(1f))
+                            right(Modifier.weight(1f))
+                        }
+                    }
+                } else {
+                    for (bar in listOf(top, state, search, tabs)) bar(Modifier.fillMaxWidth())
+                }
                 RuleTable(
                     rules = rules,
                     selected = selected,
@@ -227,20 +248,23 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun TitleBar() {
+private fun TitleBar(modifier: Modifier, onOpenSettings: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp),
+        modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Logo(Modifier.size(32.dp))
         Text(
-            stringResource(R.string.app_name), Modifier.weight(1f).semantics { heading() },
+            stringResource(R.string.app_name), Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium,
         )
+        IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onClick = onOpenSettings)
     }
 }
 
 @Composable
 private fun SelectionBar(
+    modifier: Modifier,
     count: Int,
     onClose: () -> Unit,
     onEnable: () -> Unit,
@@ -250,7 +274,7 @@ private fun SelectionBar(
 ) {
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),
+        modifier.heightIn(min = 56.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconAction(R.drawable.ic_close, stringResource(R.string.cancel_selection), onClick = onClose)
@@ -271,8 +295,14 @@ private fun SelectionBar(
 }
 
 @Composable
-private fun StatusBar(status: ServiceStatus, enabled: Boolean, onOpenPermission: () -> Unit, onChange: (Boolean) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(LocalTokens.current.header).padding(horizontal = 16.dp)) {
+private fun StatusBar(
+    modifier: Modifier,
+    status: ServiceStatus,
+    enabled: Boolean,
+    onOpenPermission: () -> Unit,
+    onChange: (Boolean) -> Unit,
+) {
+    Column(modifier.background(LocalTokens.current.header).padding(horizontal = 16.dp)) {
         ToggleRow(
             label = stringResource(if (status == ServiceStatus.ON) R.string.active else R.string.inactive),
             detail = if (status == ServiceStatus.ON) null else stringResource(status.label),
@@ -289,10 +319,16 @@ private fun StatusBar(status: ServiceStatus, enabled: Boolean, onOpenPermission:
 }
 
 @Composable
-private fun SearchBar(query: String, onQuery: (String) -> Unit, sort: SortOrder, onSort: (SortOrder) -> Unit) {
+private fun SearchBar(
+    modifier: Modifier,
+    query: String,
+    onQuery: (String) -> Unit,
+    sort: SortOrder,
+    onSort: (SortOrder) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
+        modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OutlinedTextField(
@@ -331,6 +367,7 @@ private val SortOrder.label: Int
 
 @Composable
 private fun GroupTabs(
+    modifier: Modifier,
     groups: List<Group>,
     selected: String?,
     onSelect: (String?) -> Unit,
@@ -340,7 +377,7 @@ private fun GroupTabs(
     onDelete: (Group) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

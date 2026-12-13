@@ -1,0 +1,6 @@
+<resources>
+    <color name="background">#101318</color>
+    <color name="logo_tile">#242B3E</color>
+    <color name="logo">#9DAFFF</color>
+    <color name="logo_arrow">#D0D8FF</color>
+</resources>

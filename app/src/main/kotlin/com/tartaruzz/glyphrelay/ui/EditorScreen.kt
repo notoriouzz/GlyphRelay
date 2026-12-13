@@ -32,12 +32,11 @@ import com.tartaruzz.glyphrelay.domain.toSingleLine
 import java.util.UUID
 import kotlinx.coroutines.launch
 
-/** [source] is the rule to edit or copy. A copy gets its own identity, so it must pass the conflict check itself. */
+/** A new rule or a copy gets its own identity, so it must pass the conflict check itself. */
 @Composable
-internal fun EditorScreen(store: LibraryStore, library: Library, source: Rule?, duplicate: Boolean, onClose: () -> Unit) {
-    val isNew = source == null || duplicate
+internal fun EditorScreen(store: LibraryStore, library: Library, source: Rule, isNew: Boolean, onClose: () -> Unit) {
     val id = rememberSaveable { if (isNew) UUID.randomUUID().toString() else source.id }
-    val start = (source ?: Rule("", "")).copy(id = id)
+    val start = source.copy(id = id)
     var trigger by rememberSaveable { mutableStateOf(start.trigger) }
     var replacement by rememberSaveable { mutableStateOf(start.replacement) }
     var groupId by rememberSaveable { mutableStateOf(start.groupId) }

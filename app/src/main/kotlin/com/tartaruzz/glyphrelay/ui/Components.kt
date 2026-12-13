@@ -2,6 +2,8 @@ package com.tartaruzz.glyphrelay.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +30,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -142,4 +150,19 @@ internal fun SectionTitle(text: String) {
         color = LocalTokens.current.accentText, style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Medium,
     )
+}
+
+/** The logo follows the theme chosen in the app. The launcher icon has the same geometry in `ic_logo.xml`. */
+@Composable
+internal fun Logo(modifier: Modifier) {
+    val tokens = LocalTokens.current
+    val arrow = if (tokens.dark) tokens.accentText else tokens.primary
+    Canvas(modifier.background(tokens.iconTile, MaterialTheme.shapes.small)) {
+        scale(size.width / 64, Offset.Zero) {
+            drawLine(tokens.primary, Offset(12f, 14f), Offset(52f, 14f), 7f, StrokeCap.Round)
+            drawLine(tokens.primary, Offset(32f, 14f), Offset(32f, 50f), 7f, StrokeCap.Round)
+            val chevron = Path().apply { moveTo(42f, 37f); lineTo(51f, 45f); lineTo(42f, 53f) }
+            drawPath(chevron, arrow, style = Stroke(4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
 }

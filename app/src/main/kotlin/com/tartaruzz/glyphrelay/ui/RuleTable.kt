@@ -96,8 +96,8 @@ internal fun RuleTable(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val style = MaterialTheme.typography.labelMedium
-            Text(stringResource(R.string.trigger), Modifier.weight(0.3f), tokens.secondary, style = style)
-            Text(stringResource(R.string.replacement), Modifier.weight(0.7f), tokens.secondary, style = style)
+            Text(stringResource(R.string.trigger), Modifier.weight(0.3f), tokens.secondary, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.replacement), Modifier.weight(0.7f), tokens.secondary, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (rules.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {

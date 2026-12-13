@@ -90,3 +90,21 @@ APK `artifacts/GlyphRelay-0.2.0-debug.apk`, SHA-256 `71063927de230bd6a0edced0450
 | Update from v0.1.0 | Samsung | The rule and switch were kept and the service reconnected by itself. `mail1 ` expanded with HeliBoard in the plain fixture field. |
 
 The `uiautomator dump` command briefly disconnects accessibility services. Wait for the reconnect before typing in a test.
+
+## v0.3.0 results on 13 December 2026
+
+APK `artifacts/GlyphRelay-0.3.0-debug.apk`, SHA-256 `5d382881f46e547ff922a523412b1693313345065369e06e0284cde7cb75c2aa`.
+
+| Check | Where | Result |
+| --- | --- | --- |
+| 19 unit tests, including contrast of at least 4.5:1 for 13 color pairs in every accent, light and dark | PC | Pass |
+| 11 device tests, including language change, theme, new-rule default, manual, introduction and returning to the chosen group | Emulator | Pass |
+| Introduction test field with HeliBoard | Emulator | `demo1 ` became `demo1@example.com`. This field is the only one in the app that may expand. |
+| Compose fields, setting off | Emulator | Nothing expands in any field. |
+| Compose fields, setting on | Emulator | Both plain fields and the email field expand. The hidden password and the visible field labeled Password stay as typed. A visible secret without a recognizable label does expand. The setting explains this limit. |
+| Text at 200%, landscape, dark and light, Dutch and English | Emulator | Checked by eye. Nothing overlaps or gets cut off in the overview. |
+| Update from v0.2.0 | Samsung | Rule kept, service connected, introduction shown in Dutch and dark. `mail1 ` expanded in the native plain field. |
+
+Start the Compose fields with `adb shell am start -n com.tartaruzz.glyphrelay.fixture/.ComposeFixtureActivity`.
+
+The wallpaper color, a TalkBack session and the themed icon on a home screen were not checked.

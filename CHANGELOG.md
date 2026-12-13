@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.0 look, help and languages
+
+- Added the logo, launcher icon, themed icon and start screen.
+- Added settings for theme, color, language, new-rule defaults and blocked apps. English and Dutch can be chosen apart from the phone language.
+- Added a short introduction with a test field, and a manual with nine topics.
+- Found that apps built with Jetpack Compose do not report a field type, so nothing expanded there. The new setting Unrecognized fields solves this. It is off by default, because a password that is shown as plain text can look like a normal field in those apps.
+- The overview keeps the chosen group, search and scroll position while you edit, and uses two rows of bars in landscape.
+
 ## v0.2.0 rules, groups and overview
 
 - Added as many rules as you want, with a compact two-column overview in the Midnight Pro colors, light and dark.
