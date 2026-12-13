@@ -74,3 +74,19 @@ adb -s <serial> reverse --remove tcp:8765
 ```
 
 The test tunnel and server were stopped on 13 December 2026. The v0.1.0 gate passed with the browser limits listed above. APKs, hashes and test notes are in `artifacts/`.
+
+## v0.2.0 results on 13 December 2026
+
+APK `artifacts/GlyphRelay-0.2.0-debug.apk`, SHA-256 `71063927de230bd6a0edced04501387cc896adefe92e2bc98d1c21ba58b0d248`. The emulator is `Medium_Phone_API_37.0` with the same HeliBoard APK as the phone. Accessibility access on the emulator was enabled over ADB. On the phone it stayed as the owner had set it.
+
+| Check | Where | Result |
+| --- | --- | --- |
+| 18 unit tests, both lint tasks | PC | Pass. Lint reports warnings only. |
+| 8 device tests: persistence, rollback, v0.1.0 migration, create, edit, rotation, conflict, discard, delete and undo, groups, bulk move, search, duplicate | Emulator | Pass with `tools/emulator-tests.sh`. |
+| Native fixture with HeliBoard keys | Emulator | `normal=PASS email=PASS password=PASS pin=PASS multiline=PASS` |
+| Disabled rule stays as typed, enabled rule next to it expands | Emulator | Pass |
+| Rule limited to one app | Emulator | Expanded in the chosen app. Stayed as typed in Android Settings, where a global rule did expand. |
+| Drag to reorder | Emulator | Pass. The order was kept. |
+| Update from v0.1.0 | Samsung | The rule and switch were kept and the service reconnected by itself. `mail1 ` expanded with HeliBoard in the plain fixture field. |
+
+The `uiautomator dump` command briefly disconnects accessibility services. Wait for the reconnect before typing in a test.

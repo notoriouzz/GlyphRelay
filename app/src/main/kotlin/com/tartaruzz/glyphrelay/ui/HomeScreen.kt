@@ -1,0 +1,390 @@
+package com.tartaruzz.glyphrelay.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.tartaruzz.glyphrelay.R
+import com.tartaruzz.glyphrelay.data.LibraryStore
+import com.tartaruzz.glyphrelay.data.Settings
+import com.tartaruzz.glyphrelay.domain.Group
+import com.tartaruzz.glyphrelay.domain.Library
+import com.tartaruzz.glyphrelay.domain.Rule
+import com.tartaruzz.glyphrelay.domain.SortOrder
+import com.tartaruzz.glyphrelay.domain.delete
+import com.tartaruzz.glyphrelay.domain.deleteGroup
+import com.tartaruzz.glyphrelay.domain.moveToGroup
+import com.tartaruzz.glyphrelay.domain.reorder
+import com.tartaruzz.glyphrelay.domain.restore
+import com.tartaruzz.glyphrelay.domain.saveGroup
+import com.tartaruzz.glyphrelay.domain.setEnabled
+import com.tartaruzz.glyphrelay.domain.shiftGroup
+import com.tartaruzz.glyphrelay.domain.visibleRules
+import java.util.UUID
+import kotlinx.coroutines.launch
+
+/** What Android and the user have actually switched on. Active is only shown when all of it is true. */
+internal enum class ServiceStatus(val label: Int) {
+    PERMISSION(R.string.state_permission),
+    WAITING(R.string.state_waiting),
+    OFF(R.string.expansion_state_off),
+    NO_RULES(R.string.state_no_rule),
+    ON(R.string.active),
+}
+
+@Composable
+internal fun HomeScreen(
+    store: LibraryStore,
+    library: Library,
+    settings: Settings,
+    status: ServiceStatus,
+    onSettings: ((Settings) -> Settings) -> Unit,
+    onOpenPermission: () -> Unit,
+    onEdit: (ruleId: String?, duplicate: Boolean) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val snackbar = remember { SnackbarHostState() }
+    var groupId by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var selection by remember { mutableStateOf(emptySet<String>()) }
+    var moving by remember { mutableStateOf<Set<String>?>(null) }
+    var naming by remember { mutableStateOf<Group?>(null) }
+    var deletingGroup by remember { mutableStateOf<Group?>(null) }
+
+    val group = groupId?.takeIf { id -> library.groups.any { it.id == id } }
+    val rules = remember(library, group, query, settings.sort) { library.visibleRules(group, query, settings.sort) }
+    val selected = selection.intersect(library.rules.mapTo(HashSet(), Rule::id))
+    val undo = stringResource(R.string.undo)
+
+    fun delete(ids: Set<String>) {
+        selection = emptySet()
+        scope.launch {
+            val deleted = library.rules.filter { it.id in ids }
+            store.update { it.delete(ids) }
+            val result = snackbar.showSnackbar(
+                resources.getQuantityString(R.plurals.rules_deleted, deleted.size, deleted.size),
+                undo, duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) store.update { it.restore(deleted) }
+        }
+    }
+
+    fun setEnabled(ids: Set<String>, enabled: Boolean) {
+        selection = emptySet()
+        scope.launch {
+            val skipped = store.update { it.setEnabled(ids, enabled) }
+                .rules.count { it.id in ids && it.enabled != enabled }
+            if (skipped > 0) {
+                snackbar.showSnackbar(resources.getQuantityString(R.plurals.rules_conflict, skipped, skipped))
+            }
+        }
+    }
+
+    BackHandler(selected.isNotEmpty()) { selection = emptySet() }
+
+    Surface(Modifier.fillMaxSize()) {
+        Box(Modifier.safeDrawingPadding().imePadding()) {
+            Column(Modifier.fillMaxSize()) {
+                if (selected.isEmpty()) {
+                    TitleBar()
+                } else {
+                    SelectionBar(
+                        count = selected.size,
+                        onClose = { selection = emptySet() },
+                        onEnable = { setEnabled(selected, true) },
+                        onDisable = { setEnabled(selected, false) },
+                        onMove = { moving = selected },
+                        onDelete = { delete(selected) },
+                    )
+                }
+                StatusBar(status, settings.enabled, onOpenPermission) { on -> onSettings { it.copy(enabled = on) } }
+                SearchBar(query, { query = it }, settings.sort) { sort -> onSettings { it.copy(sort = sort) } }
+                GroupTabs(
+                    groups = library.groups.sortedBy(Group::position),
+                    selected = group,
+                    onSelect = { groupId = it },
+                    onAdd = { naming = Group("", "") },
+                    onRename = { naming = it },
+                    onShift = { id, by -> scope.launch { store.update { it.shiftGroup(id, by) } } },
+                    onDelete = { deletingGroup = it },
+                )
+                RuleTable(
+                    rules = rules,
+                    selected = selected,
+                    reorderable = settings.sort == SortOrder.MANUAL && query.isBlank() && selected.isEmpty(),
+                    emptyText = stringResource(if (query.isBlank()) R.string.empty_list else R.string.no_results),
+                    modifier = Modifier.weight(1f),
+                    onOpen = { onEdit(it.id, false) },
+                    onToggleSelect = { selection = if (it.id in selected) selected - it.id else selected + it.id },
+                    onReorder = { ids -> scope.launch { store.update { it.reorder(ids) } } },
+                ) { rule, close ->
+                    MenuItem(R.string.edit, close) { onEdit(rule.id, false) }
+                    MenuItem(R.string.duplicate, close) { onEdit(rule.id, true) }
+                    MenuItem(R.string.copy_replacement, close) {
+                        context.getSystemService(ClipboardManager::class.java)
+                            .setPrimaryClip(ClipData.newPlainText(null, rule.replacement))
+                    }
+                    MenuItem(R.string.move, close) { moving = setOf(rule.id) }
+                    MenuItem(if (rule.enabled) R.string.disable else R.string.enable, close) {
+                        setEnabled(setOf(rule.id), !rule.enabled)
+                    }
+                    MenuItem(R.string.delete, close) { delete(setOf(rule.id)) }
+                }
+                HorizontalDivider()
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        pluralStringResource(R.plurals.rule_count, rules.size, rules.size),
+                        Modifier.weight(1f), color = LocalTokens.current.secondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Button({ onEdit(null, false) }, Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.small) {
+                        Icon(painterResource(R.drawable.ic_add), null, Modifier.size(18.dp))
+                        Text(stringResource(R.string.new_rule), Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 56.dp))
+        }
+    }
+
+    moving?.let { ids ->
+        GroupChoiceDialog(
+            stringResource(R.string.move_to_group), library,
+            selected = library.rules.filter { it.id in ids }.map(Rule::groupId).distinct().singleOrNull(),
+            onDismiss = { moving = null },
+        ) { target ->
+            selection = emptySet()
+            scope.launch { store.update { it.moveToGroup(ids, target) } }
+        }
+    }
+    naming?.let { target ->
+        GroupNameDialog(library, target, onDismiss = { naming = null }) { name ->
+            val id = target.id.ifEmpty { UUID.randomUUID().toString() }
+            scope.launch {
+                store.update { it.saveGroup(id, name) }
+                groupId = id
+            }
+        }
+    }
+    deletingGroup?.let { target ->
+        ConfirmDialog(
+            stringResource(R.string.delete_group_title, target.name), stringResource(R.string.delete_group_text),
+            stringResource(R.string.delete), onDismiss = { deletingGroup = null },
+        ) { scope.launch { store.update { it.deleteGroup(target.id) } } }
+    }
+}
+
+@Composable
+private fun TitleBar() {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.app_name), Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun SelectionBar(
+    count: Int,
+    onClose: () -> Unit,
+    onEnable: () -> Unit,
+    onDisable: () -> Unit,
+    onMove: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconAction(R.drawable.ic_close, stringResource(R.string.cancel_selection), onClick = onClose)
+        Text(
+            pluralStringResource(R.plurals.selected_count, count, count), Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        IconAction(R.drawable.ic_folder, stringResource(R.string.move), onClick = onMove)
+        IconAction(R.drawable.ic_delete, stringResource(R.string.delete), onClick = onDelete)
+        Box {
+            IconAction(R.drawable.ic_more, stringResource(R.string.more_actions)) { open = true }
+            DropdownMenu(open, { open = false }) {
+                MenuItem(R.string.enable, { open = false }, onEnable)
+                MenuItem(R.string.disable, { open = false }, onDisable)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusBar(status: ServiceStatus, enabled: Boolean, onOpenPermission: () -> Unit, onChange: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(LocalTokens.current.header).padding(horizontal = 16.dp)) {
+        ToggleRow(
+            label = stringResource(if (status == ServiceStatus.ON) R.string.active else R.string.inactive),
+            detail = if (status == ServiceStatus.ON) null else stringResource(status.label),
+            checked = enabled,
+            onChange = onChange,
+        )
+        if (status == ServiceStatus.PERMISSION) {
+            Button(
+                onOpenPermission, Modifier.padding(bottom = 8.dp).heightIn(min = 48.dp),
+                shape = MaterialTheme.shapes.small,
+            ) { Text(stringResource(R.string.open_settings)) }
+        }
+    }
+}
+
+@Composable
+private fun SearchBar(query: String, onQuery: (String) -> Unit, sort: SortOrder, onSort: (SortOrder) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = query, onValueChange = onQuery, modifier = Modifier.weight(1f), singleLine = true,
+            placeholder = { Text(stringResource(R.string.search)) },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+            trailingIcon = if (query.isEmpty()) null else {
+                { IconAction(R.drawable.ic_close, stringResource(R.string.clear_search)) { onQuery("") } }
+            },
+            shape = MaterialTheme.shapes.small,
+        )
+        Box {
+            IconAction(R.drawable.ic_sort, stringResource(R.string.sort)) { open = true }
+            DropdownMenu(open, { open = false }) {
+                for (option in SortOrder.entries) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(option.label)) },
+                        trailingIcon = if (option != sort) null else {
+                            { Icon(painterResource(R.drawable.ic_check), null) }
+                        },
+                        onClick = { open = false; onSort(option) },
+                        modifier = Modifier.semantics { selected = option == sort },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val SortOrder.label: Int
+    get() = when (this) {
+        SortOrder.ALPHABETICAL -> R.string.sort_alphabetical
+        SortOrder.MODIFIED -> R.string.sort_modified
+        SortOrder.MANUAL -> R.string.sort_manual
+    }
+
+@Composable
+private fun GroupTabs(
+    groups: List<Group>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    onAdd: () -> Unit,
+    onRename: (Group) -> Unit,
+    onShift: (String, Int) -> Unit,
+    onDelete: (Group) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Tab(stringResource(R.string.all), selected == null) { onSelect(null) }
+        for ((index, group) in groups.withIndex()) {
+            var open by remember(group.id) { mutableStateOf(false) }
+            Box {
+                Tab(group.name, selected == group.id, menu = true) {
+                    if (selected == group.id) open = true else onSelect(group.id)
+                }
+                DropdownMenu(open, { open = false }) {
+                    MenuItem(R.string.rename, { open = false }) { onRename(group) }
+                    if (index > 0) MenuItem(R.string.move_left, { open = false }) { onShift(group.id, -1) }
+                    if (index < groups.lastIndex) {
+                        MenuItem(R.string.move_right, { open = false }) { onShift(group.id, 1) }
+                    }
+                    MenuItem(R.string.delete, { open = false }) { onDelete(group) }
+                }
+            }
+        }
+        IconAction(R.drawable.ic_add, stringResource(R.string.add_group), onClick = onAdd)
+    }
+}
+
+/** The colored label is compact, but the whole 48 dp row reacts to touch. */
+@Composable
+private fun Tab(label: String, selected: Boolean, menu: Boolean = false, onClick: () -> Unit) {
+    val tokens = LocalTokens.current
+    Box(
+        Modifier.heightIn(min = 48.dp).selectable(selected, role = Role.Tab, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier.background(if (selected) tokens.selectedTab else tokens.surface, MaterialTheme.shapes.small)
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, color = if (selected) tokens.accentText else tokens.secondary, fontWeight = FontWeight.Medium)
+            if (menu && selected) {
+                Icon(
+                    painterResource(R.drawable.ic_expand), stringResource(R.string.group_options),
+                    Modifier.padding(start = 4.dp).size(16.dp), tint = tokens.accentText,
+                )
+            }
+        }
+    }
+}

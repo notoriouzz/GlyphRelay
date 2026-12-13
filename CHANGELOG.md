@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.0 rules, groups and overview
+
+- Added as many rules as you want, with a compact two-column overview in the Midnight Pro colors, light and dark.
+- Added groups, search, three sort orders, drag to reorder, multi-select, duplicate, copy, and undo after deleting.
+- A rule can work everywhere or only in apps you choose. Two active rules can never claim the same shortcut in the same app.
+- Replacements are one word or short text on a single line. Pasted line breaks become spaces.
+- The rule from v0.1.0 is kept when you update.
+
 ## v0.1.0 proof of concept
 
 - Added the Kotlin matcher, accessibility service, English and Dutch setup screen, and a separate native test fixture.

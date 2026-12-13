@@ -1,9 +1,7 @@
 package com.tartaruzz.glyphrelay.domain
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExpansionTest {
@@ -22,7 +20,7 @@ class ExpansionTest {
     fun preservesUnicodeSurroundingsAndUsesUtf16Cursor() {
         val prefix = "👍\n"
         val suffix = "\tZoë 👋"
-        val replacement = "hello\n🙌"
+        val replacement = "hello 🙌"
         val index = prefix.length + sample.trigger.length
         assertEquals(
             Expansion(prefix + replacement + " " + suffix, prefix.length + replacement.length + 1),
@@ -66,10 +64,34 @@ class ExpansionTest {
     }
 
     @Test
-    fun ruleValidationAllowsPlainUnicodeAndRejectsWhitespaceInTrigger() {
-        assertTrue(Rule("é😀", "À\n\t😀").isValid())
-        assertFalse(Rule("", "A").isValid())
-        assertFalse(Rule("a b", "A").isValid())
-        assertFalse(Rule("a", " \t ").isValid())
+    fun longestMatchingRuleForTheAppWins() {
+        val rules = listOf(
+            Rule("m1", "short"), Rule("@m1", "long"), Rule("chat", "only here", apps = setOf("a")),
+            Rule("off", "never", enabled = false),
+        )
+        fun type(text: String, app: String = "a") =
+            rules.planFor(app, text, "$text ", text.length, text.length + 1)?.text
+        assertEquals("long", type("@m1"))
+        assertEquals("short", type("m1"))
+        assertEquals("only here", type("chat"))
+        assertNull(type("chat", app = "b"))
+        assertNull(type("off"))
+    }
+
+    @Test
+    fun ruleValidationKeepsTheReplacementOnOneLine() {
+        assertEquals(emptySet<RuleProblem>(), Rule("é😀", "À 😀 b").problems())
+        assertEquals(setOf(RuleProblem.TRIGGER_EMPTY), Rule("", "A").problems())
+        assertEquals(setOf(RuleProblem.TRIGGER_WHITESPACE), Rule("a b", "A").problems())
+        assertEquals(setOf(RuleProblem.REPLACEMENT_EMPTY), Rule("a", "  ").problems())
+        for (text in listOf("a\nb", "a\r\nb", "a\tb", "a\u2028b", "a\u0085b")) {
+            assertEquals(setOf(RuleProblem.REPLACEMENT_LINE_BREAK), Rule("a", text).problems())
+            assertEquals("a b", text.toSingleLine())
+        }
+        assertEquals(setOf(RuleProblem.NO_APPS), Rule("a", "b", apps = emptySet()).problems())
+        assertEquals(
+            setOf(RuleProblem.TRIGGER_TOO_LONG, RuleProblem.REPLACEMENT_TOO_LONG, RuleProblem.NOTE_TOO_LONG),
+            Rule("a".repeat(65), "b".repeat(1001), note = "c".repeat(501)).problems(),
+        )
     }
 }

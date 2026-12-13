@@ -1,0 +1,145 @@
+package com.tartaruzz.glyphrelay.ui
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.tartaruzz.glyphrelay.R
+
+@Composable
+internal fun IconAction(
+    @DrawableRes icon: Int,
+    description: String,
+    tint: Color = LocalTokens.current.secondary,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick) { Icon(painterResource(icon), description, tint = tint) }
+}
+
+@Composable
+internal fun MenuItem(@StringRes label: Int, close: () -> Unit, onClick: () -> Unit) {
+    DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { close(); onClick() })
+}
+
+/** Screen frame with a back button, title and optional actions. The caller decides how content scrolls. */
+@Composable
+internal fun Page(
+    title: String,
+    onBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.safeDrawingPadding().imePadding()) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconAction(R.drawable.ic_back, stringResource(R.string.back), onClick = onBack)
+                Text(
+                    title, Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                actions()
+            }
+            content()
+        }
+    }
+}
+
+/** One full-width switch or checkbox row, so the label is part of the touch target. */
+@Composable
+internal fun ToggleRow(
+    label: String,
+    checked: Boolean,
+    detail: String? = null,
+    checkbox: Boolean = false,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .toggleable(checked, role = if (checkbox) Role.Checkbox else Role.Switch, onValueChange = onChange)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label)
+            if (detail != null) {
+                Text(detail, color = LocalTokens.current.secondary, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (checkbox) Checkbox(checked, null) else Switch(checked, null)
+    }
+}
+
+@Composable
+internal fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(selected, null)
+        Text(label)
+    }
+}
+
+/** Opens a choice or screen. With a [label], the value is shown below it. */
+@Composable
+internal fun ValueRow(value: String, label: String? = null, onClick: () -> Unit) {
+    val tokens = LocalTokens.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            if (label != null) Text(label)
+            if (label == null) Text(value)
+            else Text(value, color = tokens.secondary, style = MaterialTheme.typography.bodySmall)
+        }
+        Icon(painterResource(R.drawable.ic_expand), null, tint = tokens.secondary)
+    }
+}
+
+@Composable
+internal fun SectionTitle(text: String) {
+    Text(
+        text, Modifier.padding(top = 12.dp, bottom = 2.dp).semantics { heading() },
+        color = LocalTokens.current.accentText, style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Medium,
+    )
+}

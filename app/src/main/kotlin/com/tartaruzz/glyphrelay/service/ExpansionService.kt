@@ -7,12 +7,13 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import com.tartaruzz.glyphrelay.data.GlyphRelayApplication
-import com.tartaruzz.glyphrelay.domain.planExpansion
+import com.tartaruzz.glyphrelay.GlyphRelayApplication
+import com.tartaruzz.glyphrelay.domain.Rule
+import com.tartaruzz.glyphrelay.domain.planFor
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class ExpansionService : AccessibilityService() {
-    private val store by lazy { (application as GlyphRelayApplication).ruleStore }
+    private val app by lazy { application as GlyphRelayApplication }
     private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
 
     override fun onServiceConnected() {
@@ -38,9 +39,10 @@ class ExpansionService : AccessibilityService() {
             keyguard.isKeyguardLocked
         ) return
 
-        val settings = store.state.value
-        val rule = settings.rule ?: return
-        if (!settings.enabled) return
+        val rules = activeRules() ?: return
+        // Only a typed space can trigger a rule, so every other edit stops here without reading the field.
+        val eventText = event.text.singleOrNull() ?: return
+        if (eventText.getOrNull(event.fromIndex) != ' ') return
 
         val node = event.source ?: return
         try {
@@ -49,11 +51,10 @@ class ExpansionService : AccessibilityService() {
             if (node.textSelectionStart != cursor || cursor != event.fromIndex + 1) return
             val text = node.text?.toString() ?: return
             if (text.length > MAX_FIELD_LENGTH) return
-            val eventText = event.text.singleOrNull() ?: return
             if (!text.contentEquals(eventText)) return
 
             val before = event.beforeText ?: return
-            val edit = planExpansion(rule, before, text, event.fromIndex, cursor) ?: return
+            val edit = rules.planFor(event.packageName.toString(), before, text, event.fromIndex, cursor) ?: return
             if (node.maxTextLength >= 0 && edit.text.length > node.maxTextLength) return
             if (!node.refresh() || !eligible(node) || node.textSelectionStart != cursor ||
                 node.textSelectionEnd != cursor || !text.contentEquals(node.text)
@@ -89,12 +90,14 @@ class ExpansionService : AccessibilityService() {
         if (event.isPassword || event.packageName == null ||
             event.packageName.toString() == packageName || keyguard.isKeyguardLocked
         ) return
-        val settings = store.state.value
-        if (!settings.enabled || settings.rule == null) return
+        if (activeRules() == null) return
         val node = event.source ?: return
         @Suppress("DEPRECATION")
         if (Build.VERSION.SDK_INT < 33) node.recycle()
     }
+
+    private fun activeRules(): List<Rule>? =
+        if (app.settings.state.value.enabled) app.library.state.value?.rules?.ifEmpty { null } else null
 
     private fun eligible(node: AccessibilityNodeInfo): Boolean =
         node.isFocused && node.isVisibleToUser && node.isEnabled && node.isEditable &&

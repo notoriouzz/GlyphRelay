@@ -9,6 +9,15 @@ Use Kotlin and a small Compose setup screen for a single example rule, an expans
 3. Write the new text via `ACTION_SET_TEXT`. When the old field has a suffix, check that the replacement and post-action selection agree before restoring the intended cursor through `ACTION_SET_SELECTION`. Refresh the node before editing. The actions are separate Android calls, so apps with unpredictable selection can still fail restoration. See [AccessibilityEvent](https://developer.android.com/reference/android/view/accessibility/AccessibilityEvent) and [AccessibilityNodeInfo](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo).
 4. Hold only the chosen rule outside an event. Keep field text inside the callback, exclude identifiable sensitive hints and field IDs, and emit no input or replacement contents in logs. Reject bulk inserts and substitutions based on event counts. Android can expose individual typed, pasted or dictated spaces identically.
 
+## Rules and storage
+
+- Domain code is plain Kotlin. `Rule` and `Library` are immutable, and every change is a pure function that checks the rules below. `LibraryStore` writes only changed rows in one SQLite transaction, then publishes the new state. A failed change leaves both as they were.
+- Storage uses the platform `SQLiteOpenHelper` and `SharedPreferences`. Two small tables and a few settings do not justify Room, DataStore and their code generation.
+- A replacement is one line of at most 1000 characters. This follows the owner's decision and differs from the multiline editor in the specification.
+- Conflicts only count between enabled rules whose apps overlap. Case-insensitive rules conflict with every spelling of the same shortcut. Enabling or restoring a rule that conflicts leaves it switched off.
+- If several rules match, the longest shortcut wins.
+- The app picker sees apps with a launcher icon through a narrow `<queries>` entry. GlyphRelay does not request access to all packages.
+
 ## Midnight Pro
 
 The full interface follows the approved compact table layout in [the specification](GlyphRelay_Masterprompt.md). Use flat surfaces, Roboto system type, subdued separators, 6–12 dp radius, 48 dp touch targets, and support font scaling. Use a two-column trigger/replacement table near 30/70, with trailing actions, compact status and switch, and a bottom rule count and new-rule button. The geometry is shared by light and dark modes.

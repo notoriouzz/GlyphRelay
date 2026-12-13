@@ -5,13 +5,57 @@ internal data class Rule(
     val replacement: String,
     val caseSensitive: Boolean = false,
     val keepSpace: Boolean = false,
+    val id: String = "",
+    val groupId: String? = null,
+    val enabled: Boolean = true,
+    /** Packages this rule is limited to. Null means every app. */
+    val apps: Set<String>? = null,
+    val note: String = "",
+    val createdAt: Long = 0,
+    val modifiedAt: Long = 0,
+    val position: Int = 0,
 ) {
-    fun isValid(): Boolean = trigger.isNotEmpty() &&
-        trigger.none { it.isWhitespace() || it.isISOControl() } &&
-        replacement.isNotBlank()
+    /** A shortcut becomes a word or short text on one line. Line breaks are never allowed. */
+    fun problems(): Set<RuleProblem> = buildSet {
+        if (trigger.isEmpty()) add(RuleProblem.TRIGGER_EMPTY)
+        if (trigger.any { it.isWhitespace() || it.isISOControl() }) add(RuleProblem.TRIGGER_WHITESPACE)
+        if (trigger.length > MAX_TRIGGER) add(RuleProblem.TRIGGER_TOO_LONG)
+        if (replacement.isBlank()) add(RuleProblem.REPLACEMENT_EMPTY)
+        if (replacement.any { it.isISOControl() || it == '\u2028' || it == '\u2029' }) {
+            add(RuleProblem.REPLACEMENT_LINE_BREAK)
+        }
+        if (replacement.length > MAX_REPLACEMENT) add(RuleProblem.REPLACEMENT_TOO_LONG)
+        if (note.length > MAX_NOTE) add(RuleProblem.NOTE_TOO_LONG)
+        if (apps != null && apps.isEmpty()) add(RuleProblem.NO_APPS)
+    }
 }
 
+internal enum class RuleProblem {
+    TRIGGER_EMPTY, TRIGGER_WHITESPACE, TRIGGER_TOO_LONG, REPLACEMENT_EMPTY, REPLACEMENT_LINE_BREAK,
+    REPLACEMENT_TOO_LONG, NOTE_TOO_LONG, NO_APPS,
+}
+
+internal const val MAX_TRIGGER = 64
+internal const val MAX_REPLACEMENT = 1000
+internal const val MAX_NOTE = 500
+
+private val lineBreaks = Regex("[\\p{Cc}\u2028\u2029]+")
+
+/** Pasted or older text can contain line breaks. They become single spaces. */
+internal fun String.toSingleLine(): String = replace(lineBreaks, " ")
+
 internal data class Expansion(val text: String, val cursor: Int)
+
+/** Finds the rule for this app. The longest matching shortcut wins, so the result never depends on order. */
+internal fun List<Rule>.planFor(
+    app: String,
+    before: CharSequence,
+    after: String,
+    spaceIndex: Int,
+    cursor: Int,
+): Expansion? = filter { it.enabled && (it.apps == null || app in it.apps) }
+    .sortedByDescending { it.trigger.length }
+    .firstNotNullOfOrNull { planExpansion(it, before, after, spaceIndex, cursor) }
 
 internal fun planExpansion(
     rule: Rule,

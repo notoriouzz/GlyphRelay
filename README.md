@@ -3,7 +3,7 @@
 **Type less. Say more.** GlyphRelay is a native Android text expander by Tartaruzz. It uses Android accessibility actions on eligible editable fields while you keep your current keyboard.
 
 - Package `com.tartaruzz.glyphrelay`. Android 10 (API 29) and later.
-- Current milestone `v0.1.0`, a debug proof of concept. Expansion works with HeliBoard in native fields and in plain and email fields of a Chromium-based browser. Firefox is not supported yet. See the [test plan](TEST_PLAN.md).
+- Current milestone `v0.2.0`, a debug build with rules, groups and per-app scopes. Expansion works with HeliBoard in native fields and in plain and email fields of a Chromium-based browser. Firefox is not supported yet. See the [test plan](TEST_PLAN.md).
 - Source license GPL-3.0-only. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Build
@@ -15,6 +15,14 @@ Use the Android SDK and Android Studio JDK. The Gradle wrapper pins the build ve
 ```
 
 The main APK is built at `app/build/outputs/apk/debug/app-debug.apk`. The separate test app is built at `fixture/build/outputs/apk/debug/fixture-debug.apk`. See [TEST_PLAN.md](TEST_PLAN.md) for installation, phone verification, and current evidence.
+
+Run the device tests on an emulator only, because they replace all rules:
+
+```bash
+bash tools/emulator-tests.sh emulator-5554
+```
+
+English and Dutch texts come from one table. Edit `tools/strings.py` and run `python tools/strings.py`.
 
 ## Privacy and compatibility
 
