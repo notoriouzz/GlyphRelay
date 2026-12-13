@@ -179,7 +179,7 @@ Known limits:
 
 ## v1.0.0-rc1 results on 13 December 2026
 
-`artifacts/GlyphRelay-1.0.0-rc1-unsigned.apk`, SHA-256 `33475ead763ddb399b81adea53f20b1ef0ca08034bfb11ef14a1015d80f03967`. The checks below used `GlyphRelay-1.0.0-rc1-test.apk`, SHA-256 `449557f8785998f01766f82449b1101097cc0bbd3070319b290bb9bc6ed39e40`. That is the same build, signed with the public debug key.
+`artifacts/GlyphRelay-1.0.0-rc1-unsigned.apk`, SHA-256 `33475ead763ddb399b81adea53f20b1ef0ca08034bfb11ef14a1015d80f03967`. The checks below used `GlyphRelay-1.0.0-rc1-test.apk`, SHA-256 `449557f8785998f01766f82449b1101097cc0bbd3070319b290bb9bc6ed39e40`. That is the same build, signed with the debug key of the development PC. It is also the `GlyphRelay.apk` of GitHub release `v1.0.0-rc1`.
 
 | Check | Where | Result |
 | --- | --- | --- |

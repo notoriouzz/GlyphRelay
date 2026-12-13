@@ -8,7 +8,7 @@ mkdir -p artifacts
 apk=artifacts/GlyphRelay-$version-debug.apk
 cp app/build/outputs/apk/debug/app-debug.apk "$apk"
 cp fixture/build/outputs/apk/debug/fixture-debug.apk "artifacts/GlyphRelay-Fixture-$version-debug.apk"
-# The release build is unsigned. The owner signs it, see README.md. The "-test" copy has the debug key, for testing only.
+# The release build is unsigned. The owner signs it, see docs/DEVELOPMENT.md. The "-test" copy has the debug key, for testing only.
 release=app/build/outputs/apk/release/app-release-unsigned.apk
 if [[ -f $release ]]; then
   cp "$release" "artifacts/GlyphRelay-$version-unsigned.apk"

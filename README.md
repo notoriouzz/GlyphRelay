@@ -1,60 +1,69 @@
-# GlyphRelay
+# GlyphRelay ⌨️
 
-**Type less. Say more.** GlyphRelay is a native Android text expander by Tartaruzz. It uses Android accessibility actions on eligible editable fields while you keep your current keyboard.
+**Type less. Say more. Type a short code and a space, and it becomes the word or short text you chose. In your other apps, with your own keyboard. Fully offline.**
 
-- Package `com.tartaruzz.glyphrelay`. Android 10 (API 29) and later.
-- Current milestone `v1.0.0-rc1`, a release candidate that is not published. It has rules, groups, per-app scopes, dates and times, undo with backspace, a quick settings tile, backups, import and export, an app lock, themes, English and Dutch, and a manual. Expansion works with HeliBoard in native and Compose fields, Firefox and a Chromium-based browser on Android 13 or later. Older versions support fewer fields and are untested. See the [test plan](TEST_PLAN.md) and the [privacy statement](PRIVACY.md).
-- Source license GPL-3.0-only. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[![License](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Android%2010%2B-3DDC84)](#install)
+[![Language](https://img.shields.io/badge/Language-Kotlin-7F52FF)](docs/DEVELOPMENT.md)
+[![Download](https://img.shields.io/badge/Download-APK-9DAFFF)](https://github.com/notoriouzz/GlyphRelay/releases/latest/download/GlyphRelay.apk)
 
-## Build
+> **Test version 1.0.0-rc1.** Known limits are listed under [Good to know](#good-to-know).
 
-Use the Android SDK and Android Studio JDK. The Gradle wrapper pins the build version.
+---
 
-```powershell
-.\gradlew.bat :app:assembleDebug :fixture:assembleDebug :app:testDebugUnitTest :app:lintDebug :fixture:lintDebug
-```
+## Features
 
-The main APK is built at `app/build/outputs/apk/debug/app-debug.apk`. The separate test app is built at `fixture/build/outputs/apk/debug/fixture-debug.apk`. See [TEST_PLAN.md](TEST_PLAN.md) for installation, phone verification, and current evidence.
+- **Shortcuts in your other apps.** Type `mail1` and a space, and your full email address appears. A shortcut only works as a separate word, so `xmail1` does nothing.
+- **Your own keyboard stays.** GlyphRelay is not a keyboard. It works next to the one you already use.
+- **Groups, search and sorting.** Keep work and private apart, and change several rules at once.
+- **Per app.** A rule works in all apps or only in apps you choose. You can also block apps where nothing may ever be replaced.
+- **Date, time and week number.** `{date}` becomes today, `{date+1}` tomorrow. `{cursor}` sets where you continue typing.
+- **Undo with backspace.** Press backspace right after a replacement and your shortcut comes back. You turn this on in the settings.
+- **Quick switch.** Pause and resume everything from the quick settings.
+- **Backups.** Save everything to one file, with a password if you like. Import and export as JSON or CSV, and export as plain text.
+- **App lock.** Hide your rules behind your fingerprint or screen lock.
+- **Light and dark theme**, five color choices, in **English and Dutch**.
 
-`bash tools/package.sh` copies the built APKs to `artifacts/` with their SHA-256.
+The [user guide](USER_GUIDE.md) explains how everything works.
 
-### Release build
+## Screenshots
 
-```powershell
-.\gradlew.bat :app:assembleRelease
-```
+| Rules | Edit a rule | Settings |
+|---|---|---|
+| ![Rules](fastlane/metadata/android/en-US/images/phoneScreenshots/1.png) | ![Edit a rule](fastlane/metadata/android/en-US/images/phoneScreenshots/2.png) | ![Settings](fastlane/metadata/android/en-US/images/phoneScreenshots/3.png) |
 
-This gives an optimized, unsigned APK at `app/build/outputs/apk/release/app-release-unsigned.apk`. It needs JDK 17 or later and Android SDK platform 37.1, and no other tools or keys. The store texts and screenshots are in `fastlane/metadata/android`.
+## Install
 
-The owner signs it with a key that stays outside this folder and outside Git. Losing the key means that nobody can install updates over the old app.
+1. On your Android phone (Android 10 or newer), tap the **Download** badge above. You can also open the [latest release](https://github.com/notoriouzz/GlyphRelay/releases/latest) and download **GlyphRelay.apk**. While this repository is private, sign in to GitHub in your browser first. Otherwise you get a "404" page.
+2. Open the file. Android may ask you to allow installing apps from this source. Google Play Protect may warn about an unknown app, because GlyphRelay doesn't come from the Play Store.
+3. Open **GlyphRelay** and follow the introduction. It asks you to turn on **accessibility access**, because Android only lets an app replace text in other apps that way.
+4. **Is the switch grey, or does Android say "Restricted setting"?** Open the phone's Settings → Apps → GlyphRelay, tap **⋮** at the top right and choose **Allow restricted settings**. Then try step 3 again. Android does this for apps from outside a store, and the menu item only appears after you have tried the switch once.
+5. Type the example shortcut in the test field. It should change as soon as you type a space.
 
-```powershell
-keytool -genkeypair -keystore <safe folder>\glyphrelay.jks -alias glyphrelay -keyalg RSA -keysize 4096 -validity 10000
-apksigner sign --ks <safe folder>\glyphrelay.jks --out GlyphRelay-1.0.0.apk app\build\outputs\apk\release\app-release-unsigned.apk
-```
+**Updating:** download the new `GlyphRelay.apk` and install it over the old one. Your rules stay.
 
-A test build has another key, so Android does not install the signed app over it. Make a backup in the app, remove the test build, install the signed app and restore the backup.
+**From this test version to the final 1.0.0:** that one gets its own signing key, so it can't be installed over a test version. Make a backup in GlyphRelay (Settings → Make a backup), uninstall the test version, install 1.0.0 and restore the backup.
 
-### Release checklist
+## Good to know
 
-1. Raise `versionCode` and set `versionName` in `app/build.gradle`. Add `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt`.
-2. Run the build command above, the device tests and the checks in the [test plan](TEST_PLAN.md).
-3. Update the changelog, test plan and roadmap.
-4. The owner approves the release, signs the APK and keeps a copy of the key.
-5. The owner makes the repository public and creates the GitHub release with the APK and its SHA-256. F-Droid needs the public repository and a version tag.
+- A replacement is **one word or short text on one line**.
+- Password fields are always skipped, and so are fields that say they are for a PIN, code or payment.
+- Apps decide which fields can be changed, so GlyphRelay does not work in every field. **Android 13 or newer** supports the most apps, including Firefox.
+- Tested on a Samsung with Android 17 and the HeliBoard keyboard. Android 10 to 12 and other keyboards have not been tested yet.
+- Does nothing happen in one particular app? Try **Settings → Unrecognized fields**.
 
-### Device tests
+## Privacy
 
-Run the device tests on an emulator only, because they replace all rules:
+GlyphRelay has no account, no internet permission, no ads and no tracking. What you type is never stored. Your rules stay on your phone. Read the full [privacy statement](PRIVACY.md).
 
-```bash
-bash tools/emulator-tests.sh emulator-5554
-```
+## Support
 
-English and Dutch texts come from one table. Edit `tools/strings.py` and run `python tools/strings.py`.
+Enjoying the app? You can buy me a coffee on [Ko-fi](https://ko-fi.com/tartaruzz). Found a problem? Open an issue in this repository, with your phone, Android version, keyboard and the app where it happened. Leave out passwords and personal texts.
 
-## Privacy and compatibility
+## For developers
 
-Grant accessibility access only if you want to use automatic expansion. GlyphRelay processes text from the focused eligible field as needed for a rule match and replacement. It stores only the configurations you save. The app is designed for local-only operation without internet access, input history, telemetry, clipboard monitoring or automatic backups. You can turn expansion off in the app or revoke the service in Android Settings.
+The source code is in this repository. See [how to build, test and release](docs/DEVELOPMENT.md), the [design](docs/DESIGN.md), the [roadmap](docs/ROADMAP.md) and the [test plan with results](docs/TEST_PLAN.md).
 
-Field and keyboard implementations vary. Protected fields and fields that omit the required accessibility data or actions are skipped. The [design](DESIGN.md) documents how eligibility and cursor safety work.
+## License
+
+© 2026 Tartaruzz. GlyphRelay is free software under the [GNU General Public License v3.0](LICENSE). The open-source components it uses are listed in the [third-party notices](THIRD_PARTY_NOTICES.md).

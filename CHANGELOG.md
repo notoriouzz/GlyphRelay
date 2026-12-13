@@ -5,7 +5,8 @@
 - The release build is optimized: about 3 MB in place of 34 MB.
 - The settings keep their scroll position when you return from the manual or the app picker.
 - Added store texts and screenshots for F-Droid in English and Dutch.
-- Added release instructions and a checklist to the [README](README.md).
+- Added release instructions and a checklist, now in the [development guide](docs/DEVELOPMENT.md).
+- Rewrote the README for users and added a [user guide](USER_GUIDE.md).
 
 ## v0.9.0 more apps and broad tests
 
@@ -55,4 +56,4 @@
 - Verified physical HeliBoard expansion in native plain, email and multiline fields, including activation-space consumption, word boundaries and cursor placement. The synthetic password stayed unchanged.
 - Fixed expansion in Chromium-based web fields. Chromium stays silent until a service requests a node, so the service now does this when a field gains focus.
 - Verified plain and email web fields in Jelly, and confirmed that nothing expands while the switch is off.
-- Known limits: Firefox fields (normal and private) and multiline web fields in Chromium do not expand. See [TEST_PLAN.md](TEST_PLAN.md).
+- Known limits: Firefox fields (normal and private) and multiline web fields in Chromium do not expand. See [TEST_PLAN.md](docs/TEST_PLAN.md).
