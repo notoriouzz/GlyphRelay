@@ -26,6 +26,23 @@ GlyphRelay reads a field only when its input type is ordinary text. Jetpack Comp
 
 One small mechanism covers Android 10 and later: the activity wraps its context with the chosen locale. Accents change only the primary, accent text, selected tab and icon tile roles. A unit test checks their contrast.
 
+## Codes in a replacement
+
+| Code | Result |
+| --- | --- |
+| `{date}`, `{time}` | Now, in the format chosen in the settings |
+| `{date+1}`, `{date-7}` | Other days, up to four digits |
+| `{date:d MMMM}`, `{time:HH.mm}`, `{date+1:yyyy-MM-dd}` | Own format, with the patterns of `java.time.DateTimeFormatter` |
+| `{week}` | ISO week number |
+| `{cursor}` | Where typing continues. Allowed once. |
+| `{{date}` | The text `{date}` |
+
+Other text in braces stays as it is. Month and day names follow the app language. The editor refuses a code that cannot work.
+
+## Undo
+
+Backspace is the undo key, so nothing has to appear on top of other apps. It works only if it is the first edit after the replacement, in the same field, within ten seconds and with exactly the expected text. It is off by default because it changes what backspace does.
+
 ## Midnight Pro
 
 The full interface follows the approved compact table layout in [the specification](GlyphRelay_Masterprompt.md). Use flat surfaces, Roboto system type, subdued separators, 6–12 dp radius, 48 dp touch targets, and support font scaling. Use a two-column trigger/replacement table near 30/70, with trailing actions, compact status and switch, and a bottom rule count and new-rule button. The geometry is shared by light and dark modes.

@@ -108,3 +108,19 @@ APK `artifacts/GlyphRelay-0.3.0-debug.apk`, SHA-256 `5d382881f46e547ff922a523412
 Start the Compose fields with `adb shell am start -n com.tartaruzz.glyphrelay.fixture/.ComposeFixtureActivity`.
 
 The wallpaper color, a TalkBack session and the themed icon on a home screen were not checked.
+
+## v0.4.0 results on 13 December 2026
+
+APK `artifacts/GlyphRelay-0.4.0-debug.apk`, SHA-256 `fb800a1f51bb6d83380f618813c4c67cc5e544ee9f5ae2cc2a5b3fae2e1da902`.
+
+| Check | Where | Result |
+| --- | --- | --- |
+| 24 unit tests. New cases cover year and leap day rollover, ISO week 53, a clock change, Dutch and English names, escaping, invalid formats and the cursor position. | PC | Pass |
+| 12 device tests, including the insert button, the preview and a broken code that cannot be saved | Emulator | Pass |
+| `{date} om {time}`, `{date+1:EEEE d MMMM}`, `Beste {cursor}, bedankt` and `{{date}` with HeliBoard | Emulator | Correct text and cursor position. `{{date}` stays `{date}`. |
+| Backspace as the first key after a replacement | Emulator | The shortcut and its space come back, also after `{cursor}`. Typing continues normally. |
+| Another key first, 11 seconds later, or after visiting another field | Emulator | Backspace deletes one character, as usual. |
+| Tile on, off and without accessibility access | Emulator | Same state as the overview. Typing follows it at once. Without access it opens the app and changes nothing. |
+| Update from v0.3.0 | Samsung | Service connected. `mail1 ` expanded in the native plain field. |
+
+Undo keeps the field text in memory for at most ten seconds and never writes it to storage. Undo was not checked in browsers. The tile was not checked on the Samsung.

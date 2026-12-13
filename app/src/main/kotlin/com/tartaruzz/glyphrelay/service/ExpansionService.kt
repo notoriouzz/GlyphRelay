@@ -4,23 +4,36 @@ import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.tartaruzz.glyphrelay.GlyphRelayApplication
+import com.tartaruzz.glyphrelay.domain.Expansion
 import com.tartaruzz.glyphrelay.domain.Rule
+import com.tartaruzz.glyphrelay.domain.afterBackspace
 import com.tartaruzz.glyphrelay.domain.planFor
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class ExpansionService : AccessibilityService() {
     private val app by lazy { application as GlyphRelayApplication }
     private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** The last expansion, kept in memory for a few seconds so backspace can bring the shortcut back. */
+    private class Undo(val node: AccessibilityNodeInfo, val original: Expansion, val expanded: Expansion)
+
+    private var undo: Undo? = null
+    /** Text this service put back. Its own change event must not expand the shortcut again. */
+    private var restored: String? = null
 
     override fun onServiceConnected() {
         bound.value = true
     }
 
     override fun onDestroy() {
+        forget()
         bound.value = false
         super.onDestroy()
     }
@@ -29,71 +42,92 @@ class ExpansionService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED) {
+            if (undo?.node != null && event.source != undo?.node) forget()
             wakeWebContent(event)
             return
         }
-        if (event.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED ||
-            event.isPassword || event.addedCount != 1 || event.removedCount != 0 ||
-            event.action == AccessibilityNodeInfo.ACTION_SET_TEXT ||
+        if (event.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED || event.isPassword ||
             event.packageName == null || keyguard.isKeyguardLocked
         ) return
-
         val target = event.packageName.toString()
         val rules = activeRules(target) ?: return
-        // Only a typed space can trigger a rule, so every other edit stops here without reading the field.
         val eventText = event.text.singleOrNull() ?: return
-        if (eventText.getOrNull(event.fromIndex) != ' ') return
+
+        undo?.let { last ->
+            // The expansion reports itself too, sometimes more than once.
+            if (last.expanded.text.contentEquals(eventText)) return
+            forget()
+            if (last.expanded.afterBackspace()?.text?.contentEquals(eventText) == true) {
+                takeBack(event, last)
+                return
+            }
+        }
+        if (restored?.contentEquals(eventText) == true) return
+        restored = null
+
+        // Only a typed space can trigger a rule, so every other edit stops here without reading the field.
+        if (event.addedCount != 1 || event.removedCount != 0 ||
+            event.action == AccessibilityNodeInfo.ACTION_SET_TEXT || eventText.getOrNull(event.fromIndex) != ' '
+        ) return
 
         val node = event.source ?: return
-        try {
-            if (!node.refresh() || !eligible(node)) return
-            val cursor = node.textSelectionEnd
-            if (node.textSelectionStart != cursor || cursor != event.fromIndex + 1) return
-            val text = node.text?.toString() ?: return
-            if (text.length > MAX_FIELD_LENGTH) return
-            if (!text.contentEquals(eventText)) return
+        val cursor = event.fromIndex + 1
+        if (eventText.length > MAX_FIELD_LENGTH || !node.shows(eventText, cursor)) return
+        val text = eventText.toString()
+        val before = event.beforeText ?: return
+        val settings = app.settings.state.value
+        val edit = rules.planFor(target, before, text, event.fromIndex, cursor, settings.templateContext()) ?: return
+        if (node.maxTextLength >= 0 && edit.text.length > node.maxTextLength) return
+        if (!node.shows(text, cursor) || !node.write(edit) || !settings.backspaceUndo) return
+        undo = Undo(node, Expansion(text, cursor), edit)
+        handler.postDelayed(::forget, UNDO_MILLIS)
+    }
 
-            val before = event.beforeText ?: return
-            val edit = rules.planFor(target, before, text, event.fromIndex, cursor) ?: return
-            if (node.maxTextLength >= 0 && edit.text.length > node.maxTextLength) return
-            if (!node.refresh() || !eligible(node) || node.textSelectionStart != cursor ||
-                node.textSelectionEnd != cursor || !text.contentEquals(node.text)
-            ) return
+    /** Runs when the first edit after an expansion was a backspace directly behind it. */
+    private fun takeBack(event: AccessibilityEvent, last: Undo) {
+        val node = event.source ?: return
+        val now = last.expanded.afterBackspace() ?: return
+        if (node != last.node || !node.shows(now.text, now.cursor)) return
+        restored = last.original.text
+        handler.postDelayed(::forget, UNDO_MILLIS)
+        node.write(last.original)
+    }
 
-            val didSetText = node.performAction(
-                AccessibilityNodeInfo.ACTION_SET_TEXT,
-                Bundle().apply {
-                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, edit.text)
-                },
-            )
-            if (!didSetText || edit.cursor == edit.text.length) return
+    private fun forget() {
+        handler.removeCallbacksAndMessages(null)
+        undo = null
+        restored = null
+    }
 
-            // Set text and selection are separate platform actions. Skip selection if anything raced.
-            if (!node.refresh() || !eligible(node) || !edit.text.contentEquals(node.text) ||
-                node.textSelectionStart != edit.text.length || node.textSelectionEnd != edit.text.length
-            ) return
-            node.performAction(
+    /** True only when the field may be edited and still holds exactly this text and cursor. */
+    private fun AccessibilityNodeInfo.shows(expected: CharSequence, cursor: Int): Boolean =
+        refresh() && eligible(this) && textSelectionStart == cursor && textSelectionEnd == cursor &&
+            text != null && text.contentEquals(expected)
+
+    private fun AccessibilityNodeInfo.write(edit: Expansion): Boolean {
+        val didSetText = performAction(
+            AccessibilityNodeInfo.ACTION_SET_TEXT,
+            Bundle().apply {
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, edit.text)
+            },
+        )
+        // Set text and selection are separate platform actions. Skip selection if anything raced.
+        if (didSetText && edit.cursor != edit.text.length && shows(edit.text, edit.text.length)) {
+            performAction(
                 AccessibilityNodeInfo.ACTION_SET_SELECTION,
                 Bundle().apply {
                     putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, edit.cursor)
                     putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, edit.cursor)
                 },
             )
-        } finally {
-            @Suppress("DEPRECATION")
-            if (Build.VERSION.SDK_INT < 33) node.recycle()
         }
+        return didSetText
     }
 
     // Chromium sends no text events until a service asks for a node. The node is never read here.
     private fun wakeWebContent(event: AccessibilityEvent) {
-        if (event.isPassword || event.packageName == null ||
-            event.packageName.toString() == packageName || keyguard.isKeyguardLocked
-        ) return
-        if (activeRules(event.packageName.toString()) == null) return
-        val node = event.source ?: return
-        @Suppress("DEPRECATION")
-        if (Build.VERSION.SDK_INT < 33) node.recycle()
+        if (event.isPassword || event.packageName == null || keyguard.isKeyguardLocked) return
+        if (activeRules(event.packageName.toString()) != null) event.source
     }
 
     private fun activeRules(target: String): List<Rule>? {
@@ -121,18 +155,15 @@ class ExpansionService : AccessibilityService() {
         else -> allowsTextInput(node.inputType)
     }
 
-    @Suppress("DEPRECATION")
     private fun childLabels(node: AccessibilityNodeInfo): List<CharSequence?> =
-        (0 until node.childCount).flatMap { index ->
-            val child = node.getChild(index) ?: return@flatMap emptyList()
-            listOf(child.text, child.contentDescription).also { if (Build.VERSION.SDK_INT < 33) child.recycle() }
-        }
+        (0 until node.childCount).mapNotNull(node::getChild).flatMap { listOf(it.text, it.contentDescription) }
 
     companion object {
         internal val bound = MutableStateFlow(false)
         internal const val TEST_FIELD = "glyphrelay_test_field"
         internal val DEMO_RULE = Rule("demo1", "demo1@example.com")
         private const val MAX_FIELD_LENGTH = 32_768
+        private const val UNDO_MILLIS = 10_000L
     }
 }
 

@@ -3,9 +3,15 @@ package com.tartaruzz.glyphrelay.domain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.ZonedDateTime
+import java.util.Locale
 
 class ExpansionTest {
     private val sample = Rule("mail1", "mail1@hotmail.com")
+    private val context = TemplateContext(ZonedDateTime.parse("2026-12-31T23:30:00+01:00[Europe/Amsterdam]"), Locale.ENGLISH)
+
+    private fun planExpansion(rule: Rule, before: CharSequence, after: String, spaceIndex: Int, cursor: Int) =
+        planExpansion(rule, before, after, spaceIndex, cursor, context)
 
     @Test
     fun consumesLiteralSpaceAndDefaultsToCaseInsensitive() {
@@ -70,7 +76,7 @@ class ExpansionTest {
             Rule("off", "never", enabled = false),
         )
         fun type(text: String, app: String = "a") =
-            rules.planFor(app, text, "$text ", text.length, text.length + 1)?.text
+            rules.planFor(app, text, "$text ", text.length, text.length + 1, context)?.text
         assertEquals("long", type("@m1"))
         assertEquals("short", type("m1"))
         assertEquals("only here", type("chat"))

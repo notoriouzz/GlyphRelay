@@ -20,11 +20,12 @@ internal data class Rule(
         if (trigger.isEmpty()) add(RuleProblem.TRIGGER_EMPTY)
         if (trigger.any { it.isWhitespace() || it.isISOControl() }) add(RuleProblem.TRIGGER_WHITESPACE)
         if (trigger.length > MAX_TRIGGER) add(RuleProblem.TRIGGER_TOO_LONG)
-        if (replacement.isBlank()) add(RuleProblem.REPLACEMENT_EMPTY)
+        if (replacement.replace("{cursor}", "").isBlank()) add(RuleProblem.REPLACEMENT_EMPTY)
         if (replacement.any { it.isISOControl() || it == '\u2028' || it == '\u2029' }) {
             add(RuleProblem.REPLACEMENT_LINE_BREAK)
         }
         if (replacement.length > MAX_REPLACEMENT) add(RuleProblem.REPLACEMENT_TOO_LONG)
+        if (replacement.hasTemplateError()) add(RuleProblem.TEMPLATE)
         if (note.length > MAX_NOTE) add(RuleProblem.NOTE_TOO_LONG)
         if (apps != null && apps.isEmpty()) add(RuleProblem.NO_APPS)
     }
@@ -32,7 +33,7 @@ internal data class Rule(
 
 internal enum class RuleProblem {
     TRIGGER_EMPTY, TRIGGER_WHITESPACE, TRIGGER_TOO_LONG, REPLACEMENT_EMPTY, REPLACEMENT_LINE_BREAK,
-    REPLACEMENT_TOO_LONG, NOTE_TOO_LONG, NO_APPS,
+    REPLACEMENT_TOO_LONG, TEMPLATE, NOTE_TOO_LONG, NO_APPS,
 }
 
 internal const val MAX_TRIGGER = 64
@@ -46,6 +47,13 @@ internal fun String.toSingleLine(): String = replace(lineBreaks, " ")
 
 internal data class Expansion(val text: String, val cursor: Int)
 
+/** The field after one press of backspace, right after this expansion. Null if nothing can be deleted. */
+internal fun Expansion.afterBackspace(): Expansion? {
+    if (cursor == 0) return null
+    val start = text.offsetByCodePoints(cursor, -1)
+    return Expansion(text.removeRange(start, cursor), start)
+}
+
 /** Finds the rule for this app. The longest matching shortcut wins, so the result never depends on order. */
 internal fun List<Rule>.planFor(
     app: String,
@@ -53,9 +61,10 @@ internal fun List<Rule>.planFor(
     after: String,
     spaceIndex: Int,
     cursor: Int,
+    context: TemplateContext,
 ): Expansion? = filter { it.enabled && (it.apps == null || app in it.apps) }
     .sortedByDescending { it.trigger.length }
-    .firstNotNullOfOrNull { planExpansion(it, before, after, spaceIndex, cursor) }
+    .firstNotNullOfOrNull { planExpansion(it, before, after, spaceIndex, cursor, context) }
 
 internal fun planExpansion(
     rule: Rule,
@@ -63,6 +72,7 @@ internal fun planExpansion(
     after: String,
     spaceIndex: Int,
     cursor: Int,
+    context: TemplateContext,
 ): Expansion? {
     if (spaceIndex !in after.indices || cursor != spaceIndex + 1 ||
         after[spaceIndex] != ' ' || after.length - 1 != before.length
@@ -85,10 +95,13 @@ internal fun planExpansion(
         if (before[index] != after[afterIndex]) return null
     }
 
-    val insertion = if (rule.keepSpace) rule.replacement + " " else rule.replacement
+    val rendered = rule.replacement.render(context)
+    val insertion = if (rule.keepSpace) rendered.text + " " else rendered.text
     val result = after.replaceRange(start, cursor, insertion)
     if (result == after) return null
-    return Expansion(result, start + insertion.length)
+    // Without `{cursor}` the caret goes behind the kept space.
+    val caret = if (rendered.cursor == rendered.text.length) insertion.length else rendered.cursor
+    return Expansion(result, start + caret)
 }
 
 private fun isWordCharacter(codePoint: Int): Boolean =

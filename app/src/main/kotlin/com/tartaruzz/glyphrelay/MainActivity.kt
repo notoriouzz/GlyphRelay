@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -31,17 +30,11 @@ import com.tartaruzz.glyphrelay.ui.LocalTokens
 import com.tartaruzz.glyphrelay.ui.OnboardingScreen
 import com.tartaruzz.glyphrelay.ui.ServiceStatus
 import com.tartaruzz.glyphrelay.ui.SettingsScreen
-import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private var allowed by mutableStateOf(false)
 
-    /** Applies the language chosen in the app. This works the same on every supported Android version. */
-    override fun attachBaseContext(base: Context) {
-        val tag = (base.applicationContext as GlyphRelayApplication).settings.state.value.language
-        val locale = Configuration().apply { setLocale(Locale.forLanguageTag(tag)) }
-        super.attachBaseContext(if (tag.isEmpty()) base else base.createConfigurationContext(locale))
-    }
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(base.inChosenLanguage())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -83,7 +76,7 @@ class MainActivity : ComponentActivity() {
                     target != null -> {
                         val rule = library.rules.firstOrNull { it.id == target }
                         EditorScreen(
-                            app.library, library,
+                            app.library, library, settings,
                             source = rule ?: Rule(
                                 "", "", keepSpace = settings.keepSpace, caseSensitive = settings.caseSensitive,
                             ),

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.0 dates, undo and quick switch
+
+- Replacements can contain the date, the time, the week number and a cursor position. The editor has a button for each and shows the result while you type.
+- Settings choose the date and time format. `{date+1:d MMMM}` sets an offset and a format for one rule.
+- Backspace directly after a replacement can bring the shortcut back. This setting is off by default.
+- Added a quick settings tile that pauses and resumes all rules.
+
 ## v0.3.0 look, help and languages
 
 - Added the logo, launcher icon, themed icon and start screen.

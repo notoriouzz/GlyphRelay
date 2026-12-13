@@ -22,10 +22,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.tartaruzz.glyphrelay.R
 import com.tartaruzz.glyphrelay.data.Accent
+import com.tartaruzz.glyphrelay.data.DATE_FORMATS
 import com.tartaruzz.glyphrelay.data.Settings
+import com.tartaruzz.glyphrelay.data.TIME_FORMATS
 import com.tartaruzz.glyphrelay.data.ThemeMode
+import com.tartaruzz.glyphrelay.domain.render
 
-private enum class Open { NOTHING, THEME, ACCENT, LANGUAGE, BLOCKED, MANUAL }
+private enum class Open { NOTHING, THEME, ACCENT, LANGUAGE, DATE, TIME, BLOCKED, MANUAL }
 
 @Composable
 internal fun SettingsScreen(
@@ -63,6 +66,14 @@ internal fun SettingsScreen(
         Open.LANGUAGE -> ChoiceDialog(
             stringResource(R.string.language), languages(), settings.language, close,
         ) { language -> onChange { it.copy(language = language) } }
+        Open.DATE -> ChoiceDialog(
+            stringResource(R.string.date_format), DATE_FORMATS.map { it to settings.example(it) },
+            settings.dateFormat, close,
+        ) { format -> onChange { it.copy(dateFormat = format) } }
+        Open.TIME -> ChoiceDialog(
+            stringResource(R.string.time_format), TIME_FORMATS.map { it to settings.example(it) },
+            settings.timeFormat, close,
+        ) { format -> onChange { it.copy(timeFormat = format) } }
         Open.NOTHING -> Unit
     }
 
@@ -85,6 +96,14 @@ internal fun SettingsScreen(
                 stringResource(R.string.case_sensitive), settings.caseSensitive,
                 stringResource(R.string.case_sensitive_help),
             ) { on -> onChange { it.copy(caseSensitive = on) } }
+
+            SectionTitle(stringResource(R.string.replacing))
+            ValueRow(settings.example(settings.dateFormat), stringResource(R.string.date_format)) { open = Open.DATE }
+            ValueRow(settings.example(settings.timeFormat), stringResource(R.string.time_format)) { open = Open.TIME }
+            ToggleRow(
+                stringResource(R.string.backspace_undo), settings.backspaceUndo,
+                stringResource(R.string.backspace_undo_help),
+            ) { on -> onChange { it.copy(backspaceUndo = on) } }
 
             SectionTitle(stringResource(R.string.where))
             ValueRow(
@@ -126,6 +145,9 @@ internal fun SettingsScreen(
         }
     }
 }
+
+/** Shows a format as today's date or the current time, which says more than a pattern. */
+private fun Settings.example(pattern: String) = "{date:$pattern}".render(templateContext()).text
 
 @Composable
 private fun languages() = listOf("" to stringResource(R.string.follow_phone), "en" to "English", "nl" to "Nederlands")

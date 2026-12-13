@@ -32,6 +32,9 @@ import com.tartaruzz.glyphrelay.R
 private val topics = listOf(
     R.string.manual_setup to R.string.manual_setup_text,
     R.string.manual_shortcut to R.string.manual_shortcut_text,
+    R.string.manual_template to R.string.manual_template_text,
+    R.string.manual_undo to R.string.manual_undo_text,
+    R.string.manual_tile to R.string.manual_tile_text,
     R.string.manual_keyboard to R.string.manual_keyboard_text,
     R.string.manual_groups to R.string.manual_groups_text,
     R.string.manual_scope to R.string.manual_scope_text,

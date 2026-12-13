@@ -36,6 +36,8 @@ import org.junit.Before
 import org.junit.Rule as TestRule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 /** These tests replace the rules of the installed app, so they refuse to run on a real phone. */
 @RunWith(AndroidJUnit4::class)
@@ -90,6 +92,18 @@ class RulesUiTest {
         activity.recreate()
         click(R.string.save)
         compose.waitUntil(5_000) { library.rules.any { it.replacement == "changed" } }
+    }
+
+    @Test
+    fun insertButtonAddsACodeAndABrokenCodeCannotBeSaved() {
+        compose.onNodeWithText("first text").performClick()
+        compose.onNodeWithText("first text").performTextReplacement("due ")
+        click(R.string.insert_tomorrow)
+        val tomorrow = LocalDate.now().plusDays(1).format(DateTimeFormatter.ofPattern("dd-MM-yyyy"))
+        compose.onNodeWithText(text(R.string.preview, "due $tomorrow")).assertIsDisplayed()
+        compose.onNodeWithText("due {date+1}").performTextReplacement("{date:QQQQQQQ}")
+        compose.onNodeWithText(text(R.string.template_error)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.save)).assertIsNotEnabled()
     }
 
     @Test
