@@ -11,7 +11,18 @@ class FieldPolicyTest {
         val text = InputType.TYPE_CLASS_TEXT
         assertTrue(allowsTextInput(text))
         assertTrue(allowsTextInput(text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS))
+        assertTrue(allowsTextInput(text or InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT))
         assertTrue(allowsTextInput(text or InputType.TYPE_TEXT_FLAG_MULTI_LINE))
+    }
+
+    @Test
+    fun readsTheVariationWhenTheTextClassIsMissing() {
+        assertTrue(allowsTextInput(InputType.TYPE_TEXT_VARIATION_PERSON_NAME or InputType.TYPE_TEXT_FLAG_CAP_WORDS))
+        assertFalse(allowsTextInput(InputType.TYPE_TEXT_FLAG_CAP_WORDS))
+        assertFalse(allowsTextInput(InputType.TYPE_NUMBER_VARIATION_PASSWORD))
+        assertFalse(allowsTextInput(InputType.TYPE_TEXT_VARIATION_PASSWORD))
+        assertFalse(allowsTextInput(InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD))
+        assertFalse(allowsTextInput(InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD))
     }
 
     @Test

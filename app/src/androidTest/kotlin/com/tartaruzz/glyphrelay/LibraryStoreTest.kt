@@ -1,19 +1,25 @@
 package com.tartaruzz.glyphrelay
 
 import android.content.Context
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tartaruzz.glyphrelay.data.LibraryStore
+import com.tartaruzz.glyphrelay.data.Settings
 import com.tartaruzz.glyphrelay.domain.Library
+import com.tartaruzz.glyphrelay.domain.MAX_IMPORT_RULES
 import com.tartaruzz.glyphrelay.domain.Rule
 import com.tartaruzz.glyphrelay.domain.delete
 import com.tartaruzz.glyphrelay.domain.deleteGroup
+import com.tartaruzz.glyphrelay.domain.planFor
 import com.tartaruzz.glyphrelay.domain.save
 import com.tartaruzz.glyphrelay.domain.saveGroup
+import kotlin.system.measureTimeMillis
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,5 +74,16 @@ class LibraryStoreTest {
         val rule = store.load().rules.single()
         assertEquals(listOf("mail1", "a b", true), listOf(rule.trigger, rule.replacement, rule.keepSpace))
         assertEquals(rule, reopen(store).rules.single())
+    }
+
+    @Test
+    fun aSpaceStaysFastWithTheMaximumNumberOfRules() {
+        val rules = List(MAX_IMPORT_RULES) { Rule("shortcut$it", "text $it") }
+        val context = Settings().templateContext()
+        fun type() = rules.planFor("app", "x shortcut7", "x shortcut7 ", 11, 12, context)
+        assertEquals("x text 7", type()?.text)
+        val millis = measureTimeMillis { repeat(50) { type() } } / 50
+        assertTrue("$millis ms", millis < 30)
+        Log.i("GlyphRelayTest", "Planning with ${rules.size} rules takes $millis ms")
     }
 }

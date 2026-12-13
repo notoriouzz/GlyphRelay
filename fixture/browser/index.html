@@ -34,7 +34,7 @@
           const atEnd = field.type === "email" || field.selectionStart === value.length;
           const outcome = value === expanded ? (atEnd ? "EXPANDED" : "EXPANDED_WRONG_CURSOR")
             : value.trimEnd() === "mail1" ? "UNCHANGED" : "OTHER";
-          fetch(`/?field=${field.id}&outcome=${outcome}`);
+          fetch(`/?field=${field.id}&outcome=${outcome}`, { cache: "no-store" });
         }, 1000);
       });
     }

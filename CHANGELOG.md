@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.0 more apps and broad tests
+
+- Shortcuts now work in Firefox, in normal and private tabs. This needs Android 13 or later.
+- Shortcuts now work in Jetpack Compose apps and in large text boxes of Chromium-based browsers without turning on Unrecognized fields. This needs Android 13 or later. A visible password in a Compose app is now recognized there and stays unchanged.
+- Shortcuts now work in the name fields of Google Contacts.
+- Fixed lost letters when you type on very quickly after a shortcut.
+- Updated the help and privacy texts for these changes.
+
 ## v0.5.0 privacy, backups and import
 
 - Added a backup of all rules, groups and settings in one file, with an optional password.

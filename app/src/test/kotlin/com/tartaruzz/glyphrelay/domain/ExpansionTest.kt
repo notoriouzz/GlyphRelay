@@ -2,9 +2,11 @@ package com.tartaruzz.glyphrelay.domain
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZonedDateTime
 import java.util.Locale
+import kotlin.random.Random
 
 class ExpansionTest {
     private val sample = Rule("mail1", "mail1@hotmail.com")
@@ -99,5 +101,56 @@ class ExpansionTest {
             setOf(RuleProblem.TRIGGER_TOO_LONG, RuleProblem.REPLACEMENT_TOO_LONG, RuleProblem.NOTE_TOO_LONG),
             Rule("a".repeat(65), "b".repeat(1001), note = "c".repeat(501)).problems(),
         )
+    }
+
+    @Test
+    fun keysOverwrittenByAnExpansionComeBack() {
+        val original = Expansion("(mail1 )", 7)
+        val written = planExpansion(sample, "(mail1)", "(mail1 )", 6, 7)!!
+        // "xy" was typed too early and overwritten, "z" came after the expansion.
+        assertEquals(
+            Expansion("(mail1@hotmail.comxyz)", 21),
+            written.recover(original, "(mail1 xy)", Expansion("(mail1@hotmail.comz)", 19)),
+        )
+        assertEquals(Expansion("(mail1@hotmail.comx)", 19), written.recover(original, "(mail1 x)", written))
+        assertNull(written.recover(original, "(mail1 )", written))
+        assertNull(written.recover(original, "(mail1 x)", Expansion("something else", 3)))
+        assertNull(written.recover(original, "(mail1 x)", Expansion(written.text, 2)))
+        assertNull(written.recover(original, "(mail1", written))
+    }
+
+    @Test
+    fun smallestChangeGivesTheSameResult() {
+        for ((trigger, replacement) in listOf("mail1" to "mail1@hotmail.com", "xx" to "x", "abc" to "ab", "a" to "b", "\uD83D\uDE00" to "\uD83D\uDE01")) {
+            for ((head, tail) in listOf("" to "", "x " to "x", "a\n" to "xx b")) {
+                val text = "$head$trigger $tail"
+                val cursor = text.length - tail.length
+                val edit = planExpansion(Rule(trigger, replacement), head + trigger + tail, text, cursor - 1, cursor)!!
+                val (start, typed) = edit.changeFrom(text, cursor)
+                assertEquals(edit.text, text.replaceRange(start, cursor, typed))
+            }
+        }
+    }
+
+    /** Random edits must never throw, and may only change the shortcut itself. */
+    @Test
+    fun randomEditsOnlyReplaceTheShortcut() {
+        val random = Random(42)
+        val pieces = listOf("mail1", "MAIL1", " ", "a", "_", "é", "😀", "\n", "\uD83D", "\uDE00", "{date}", "(", "\u200D")
+        var expanded = 0
+        repeat(50_000) {
+            fun text() = List(random.nextInt(5)) { pieces.random(random) }.joinToString("")
+            val prefix = text() + listOf("", "mail1").random(random)
+            val suffix = text()
+            val before = if (random.nextInt(4) == 0) text() else prefix + suffix
+            val index = if (random.nextInt(4) == 0) random.nextInt(-2, 12) else prefix.length
+            val typed = "$prefix $suffix"
+            val plan = planExpansion(sample, before, typed, index, index + 1) ?: return@repeat
+            expanded++
+            val kept = typed.take(index - sample.trigger.length)
+            assertEquals(kept + sample.replacement + typed.drop(index + 1), plan.text)
+            assertEquals(kept.length + sample.replacement.length, plan.cursor)
+        }
+        assertTrue(expanded > 1_000)
     }
 }

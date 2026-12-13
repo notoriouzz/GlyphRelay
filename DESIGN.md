@@ -4,7 +4,7 @@
 
 Use Kotlin and a small Compose setup screen for a single example rule, an expansion toggle, and a user-controlled Android accessibility settings link. A separate native fixture owns the normal, email, password, PIN and multiline fields. It contains only synthetic data and has no submission controls. The app management UI is outside expansion scope.
 
-1. Filter accessibility text-change events to a one-character insertion and reject protected, unknown, unfocused, invisible or uneditable sources. Require both text and selection actions. Read node text only after field eligibility is established. A focus event only requests the focused node, without reading it, because Chromium sends no text events before that.
+1. Filter accessibility text-change events to a one-character insertion and reject protected, unknown, unfocused, invisible or uneditable sources. Require both text and selection actions, or use the keyboard connection described below. Read node text only after field eligibility is established. A focus event only requests the focused node, without reading it, because Chromium sends no text events before that.
 2. Require the event and live text to agree on a single inserted literal U+0020 at the collapsed cursor. Match the complete configured trigger immediately before it. Letters, digits, combining marks, connector punctuation and format characters prevent a left word boundary. Offsets use UTF-16 and edits must align with Unicode code-point boundaries.
 3. Write the new text via `ACTION_SET_TEXT`. When the old field has a suffix, check that the replacement and post-action selection agree before restoring the intended cursor through `ACTION_SET_SELECTION`. Refresh the node before editing. The actions are separate Android calls, so apps with unpredictable selection can still fail restoration. See [AccessibilityEvent](https://developer.android.com/reference/android/view/accessibility/AccessibilityEvent) and [AccessibilityNodeInfo](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo).
 4. Hold only the chosen rule outside an event. Keep field text inside the callback, exclude identifiable sensitive hints and field IDs, and emit no input or replacement contents in logs. Reject bulk inserts and substitutions based on event counts. Android can expose individual typed, pasted or dictated spaces identically.
@@ -20,7 +20,7 @@ Use Kotlin and a small Compose setup screen for a single example rule, an expans
 
 ## Field types
 
-GlyphRelay reads a field only when its input type is ordinary text. Jetpack Compose (measured with BOM 2026.12.00) and multiline web fields in Chromium report type 0, which says nothing. Compose does mark a hidden password, but a password shown as plain text looks the same as any other field. These fields are therefore skipped unless the user turns on Unrecognized fields. With that setting on, the labels inside the field are checked for words such as password, PIN and code.
+GlyphRelay reads a field only when its input type is ordinary text. Jetpack Compose (measured with BOM 2026.12.00) and multiline web fields in Chromium report type 0, which says nothing. Compose does mark a hidden password, but a password shown as plain text looks the same as any other field. On Android 13 and later GlyphRelay then uses the type that the app gave to the keyboard, which does mark a visible Compose password. Without any type the field is skipped, unless the user turns on Unrecognized fields. In both cases the labels inside the field are checked for words such as password, PIN and code.
 
 ## Language and theme
 
@@ -55,6 +55,12 @@ A backup with a password holds a magic line, the number of rounds, a salt, a non
 
 The database relies on the app sandbox and the file encryption of Android. An own key in the Keystore would protect little extra on an unlocked phone, and losing that key would lose all rules. The app lock uses the system prompt, so GlyphRelay never stores a PIN.
 
+## Two ways to write
+
+`ACTION_SET_TEXT` writes the whole field. A key that arrives between the last check and the write would be lost. The text event of that key still names the old text, so GlyphRelay can tell what was overwritten and puts it back, but only if the field still holds the expansion.
+
+Firefox reports no cursor and does not offer `ACTION_SET_TEXT`. On Android 13 and later `flagInputMethodEditor` gives the service the same connection to the field that a keyboard has. GlyphRelay uses it only there. It checks the complete text, the cursor and the field type through that connection, then selects the shortcut and types over it.
+
 ## Midnight Pro
 
 The full interface follows the approved compact table layout in [the specification](GlyphRelay_Masterprompt.md). Use flat surfaces, Roboto system type, subdued separators, 6–12 dp radius, 48 dp touch targets, and support font scaling. Use a two-column trigger/replacement table near 30/70, with trailing actions, compact status and switch, and a bottom rule count and new-rule button. The geometry is shared by light and dark modes.
@@ -79,4 +85,4 @@ UI/UX Pro Max 2.15.0 was available globally. The low-motion, high-density search
 
 ## Observed compatibility
 
-On the physical Android 17 test phone, HeliBoard triggered expansion in native EditText plain, email and multiline fields, and in plain and email web fields in a Chromium WebView browser. Firefox omits the cursor position and the advertised text action. Chromium omits the input type of multiline web fields. GlyphRelay requires all three, so those fields stay as typed. See [TEST_PLAN.md](TEST_PLAN.md) for the recorded matrix.
+On the physical Android 17 test phone, HeliBoard triggered expansion in native EditText plain, email and multiline fields, and in plain, email and multiline web fields in Firefox and a Chromium WebView browser. See [TEST_PLAN.md](TEST_PLAN.md) for the recorded matrix.

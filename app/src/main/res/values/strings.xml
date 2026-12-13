@@ -97,7 +97,7 @@
     <string name="blocked_apps">Never expand in</string>
     <string name="blocked_none">No apps blocked</string>
     <string name="untyped_fields">Unrecognized fields</string>
-    <string name="untyped_fields_help">Some newer apps do not say what a field is for. Turn this on if shortcuts do nothing there. Hidden passwords stay protected, but a password you have made visible may look like normal text.</string>
+    <string name="untyped_fields_help">Some apps do not say what a field is for. Android 13 and later can usually tell, older versions cannot. Turn this on if shortcuts do nothing in an app. Hidden passwords stay protected, but a password you have made visible may look like normal text.</string>
     <string name="service">Background</string>
     <string name="accessibility_settings">Accessibility access</string>
     <string name="accessibility_settings_help">Turn the service on or off in Android.</string>
@@ -138,11 +138,11 @@
     <string name="manual_fields">Fields that do not work</string>
     <string name="manual_fields_text">Password, PIN, code and payment fields are skipped on purpose. Some apps hide what GlyphRelay needs to replace text safely, and then nothing happens. If a newer app does nothing, try Unrecognized fields in the settings.</string>
     <string name="manual_browsers">Browsers and private tabs</string>
-    <string name="manual_browsers_text">Single-line text and email fields work in browsers based on Chromium. Larger text boxes there need Unrecognized fields. Firefox does not work at the moment. Private tabs work only if the browser allows it. GlyphRelay does not bypass that.</string>
+    <string name="manual_browsers_text">On Android 13 and later, shortcuts work in Firefox and in browsers based on Chromium. On older versions Firefox does not work, and larger text boxes need Unrecognized fields. If nothing happens after you switch to or from a private tab in Firefox, open a new tab. Private tabs work only if the browser allows it. GlyphRelay does not bypass that.</string>
     <string name="manual_battery">The service stops</string>
     <string name="manual_battery_text">Open the battery settings from the settings screen and set GlyphRelay to unrestricted. After an update or restart, Android may need a moment to connect. If the overview keeps waiting, turn the accessibility access off and on again.</string>
     <string name="manual_privacy">Privacy</string>
-    <string name="manual_privacy_text">Your rules stay on this phone. GlyphRelay has no internet access, keeps no history of what you type and does not watch your clipboard. Android reports every change in a text field. GlyphRelay looks for a shortcut only after you type a space, and forgets the text right away. With Undo with backspace on, it remembers the last replacement for at most ten seconds.</string>
+    <string name="manual_privacy_text">Your rules stay on this phone. GlyphRelay has no internet access, keeps no history of what you type and does not watch your clipboard. Android reports every change in a text field. GlyphRelay looks for a shortcut only after you type a space. After a replacement it remembers that text for one second, so no letters get lost when you type on quickly. With Undo with backspace on, that is at most ten seconds.</string>
     <string name="template_error">Check the text in braces, for example {date:dd-MM} or one {cursor}.</string>
     <string name="preview">Becomes: %1$s</string>
     <string name="insert_date">Date</string>

@@ -4,9 +4,11 @@ GlyphRelay works offline. It has no internet permission, no accounts, no analyti
 
 ## What the app sees
 
-Android tells GlyphRelay about every change in a text field, because it uses accessibility access. GlyphRelay ignores a change until you type a space. It then reads that field once, looks for one of your shortcuts and forgets the text. Password fields are skipped, and so are fields that identify themselves as a PIN, code or payment field. Fields that do not say what they are for are skipped too, unless you turn on Unrecognized fields. A password that you have made visible can then look like ordinary text.
+Android tells GlyphRelay about every change in a text field, because it uses accessibility access. GlyphRelay ignores a change until you type a space. It then reads that field once, looks for one of your shortcuts and, without a match, forgets the text. Password fields are skipped, and so are fields that identify themselves as a PIN, code or payment field. If a field does not say what it is for, GlyphRelay looks at the field type the app gave to the keyboard (Android 13 and later). If that says nothing either, the field is skipped, unless you turn on Unrecognized fields. A password that you have made visible can then look like ordinary text. The same goes for a website that shows a password as plain text.
 
-With Undo with backspace on, the app remembers the text of the field around the last replacement. It does so in memory only, for at most ten seconds.
+After a replacement the app remembers the text of that field for one second, so no letters get lost when you type on quickly. With Undo with backspace on, that is at most ten seconds. It does so in memory only.
+
+In Firefox on Android 13 and later, GlyphRelay replaces the shortcut through the same connection that a keyboard uses. It does not see anything extra that way and it is not a keyboard.
 
 Nothing you type is stored, logged or sent.
 

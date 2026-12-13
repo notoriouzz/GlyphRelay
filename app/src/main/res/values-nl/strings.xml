@@ -96,7 +96,7 @@
     <string name="blocked_apps">Nooit vervangen in</string>
     <string name="blocked_none">Geen apps geblokkeerd</string>
     <string name="untyped_fields">Onherkende velden</string>
-    <string name="untyped_fields_help">Sommige nieuwere apps vertellen niet waar een veld voor is. Zet dit aan als afkortingen daar niets doen. Verborgen wachtwoorden blijven beschermd, maar een wachtwoord dat je zichtbaar maakt kan op gewone tekst lijken.</string>
+    <string name="untyped_fields_help">Sommige apps vertellen niet waar een veld voor is. Vanaf Android 13 is dat meestal toch te zien, op oudere versies niet. Zet dit aan als afkortingen in een app niets doen. Verborgen wachtwoorden blijven beschermd, maar een wachtwoord dat je zichtbaar maakt kan op gewone tekst lijken.</string>
     <string name="service">Achtergrond</string>
     <string name="accessibility_settings">Toegankelijkheidstoegang</string>
     <string name="accessibility_settings_help">Zet de dienst aan of uit in Android.</string>
@@ -137,11 +137,11 @@
     <string name="manual_fields">Velden die niet werken</string>
     <string name="manual_fields_text">Velden voor wachtwoorden, pincodes, codes en betalingen worden bewust overgeslagen. Sommige apps verbergen wat GlyphRelay nodig heeft om veilig te vervangen, en dan gebeurt er niets. Doet een nieuwere app niets, probeer dan Onherkende velden bij de instellingen.</string>
     <string name="manual_browsers">Browsers en privétabs</string>
-    <string name="manual_browsers_text">Tekst- en e-mailvelden van één regel werken in browsers die op Chromium zijn gebaseerd. Grotere tekstvakken hebben daar Onherkende velden nodig. Firefox werkt op dit moment niet. Privétabs werken alleen als de browser dat toestaat. GlyphRelay omzeilt dat niet.</string>
+    <string name="manual_browsers_text">Vanaf Android 13 werken afkortingen in Firefox en in browsers die op Chromium zijn gebaseerd. Op oudere versies werkt Firefox niet en hebben grotere tekstvakken Onherkende velden nodig. Gebeurt er niets nadat je in Firefox naar of van een privétab bent gegaan, open dan een nieuw tabblad. Privétabs werken alleen als de browser dat toestaat. GlyphRelay omzeilt dat niet.</string>
     <string name="manual_battery">De dienst stopt</string>
     <string name="manual_battery_text">Open de batterij-instellingen vanuit het instellingenscherm en zet GlyphRelay op onbeperkt. Na een update of herstart heeft Android soms even nodig om te verbinden. Blijft het overzicht wachten, zet de toegankelijkheidstoegang dan uit en weer aan.</string>
     <string name="manual_privacy">Privacy</string>
-    <string name="manual_privacy_text">Je regels blijven op deze telefoon. GlyphRelay heeft geen internettoegang, houdt niet bij wat je typt en kijkt niet mee met je klembord. Android meldt elke wijziging in een tekstveld. GlyphRelay zoekt pas naar een afkorting nadat je een spatie typt, en vergeet de tekst meteen weer. Staat Ongedaan maken met backspace aan, dan onthoudt de app de laatste vervanging hooguit tien seconden.</string>
+    <string name="manual_privacy_text">Je regels blijven op deze telefoon. GlyphRelay heeft geen internettoegang, houdt niet bij wat je typt en kijkt niet mee met je klembord. Android meldt elke wijziging in een tekstveld. GlyphRelay zoekt pas naar een afkorting nadat je een spatie typt. Na een vervanging onthoudt de app die tekst één seconde, zodat er geen letters wegvallen als je snel doortypt. Staat Ongedaan maken met backspace aan, dan is dat hooguit tien seconden.</string>
     <string name="template_error">Controleer de tekst tussen accolades, bijvoorbeeld {date:dd-MM} of één {cursor}.</string>
     <string name="preview">Wordt: %1$s</string>
     <string name="insert_date">Datum</string>

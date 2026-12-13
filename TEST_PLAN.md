@@ -10,7 +10,7 @@ Start in the dedicated GlyphRelay Fixture app. Use only its synthetic data or fr
 | Surrounding text and cursor | In a multiline sample, type at the designated gap. The text on either side is identical and the cursor is immediately after the expansion. | Pass. The fixture checked the emoji prefix, newline, suffix and collapsed UTF-16 cursor. |
 | Full boundary and recursion | `xmail1 ` stays unchanged. After expansion the app does not expand its own edit. | Pass. The longer word was left as typed and the existing expansion remained stable. Unit tests also cover action-generated edits. |
 | Protected fields | Password and PIN fields never expand. | Password pass with the literal space. PIN input passed for `1234`. Its numeric keyboard offered no literal space, so PIN activation exclusion was verified by the input-type unit test. |
-| Browser | Use a safe synthetic normal tab and private tab if available. Record compatibility and restrictions by browser. | Checked, with limits. Jelly 17 on Android WebView 158 expands plain and email fields and leaves the password unchanged. Its multiline field and all Firefox 162 fields stay as typed, in normal and private tabs. See browser results below. |
+| Browser | Use a safe synthetic normal tab and private tab if available. Record compatibility and restrictions by browser. | Checked, with limits. Jelly 17 on Android WebView 158 expands plain and email fields and leaves the password unchanged. Its multiline field and all Firefox 162 fields stay as typed, in normal and private tabs. See browser results below. Both limits were solved in v0.9.0. |
 | Permission and APK checks | Disabled service does not expand. Inspect both APKs for network permission, then check AndroidRuntime for crashes. | Pass. With the in-app switch off, `mail1 ` stayed as typed in native and web fields. Switching it on again restored expansion, also in a web page that was already open. No internet permission and no crashes. |
 
 ## Build and installation
@@ -140,3 +140,39 @@ APK `artifacts/GlyphRelay-0.5.0-debug.apk`, SHA-256 `f62f5c7d73ff96723d0bc02c76b
 | Update from v0.4.0 | Samsung | Service connected. `mail1 ` expanded in the native plain field. |
 
 The app lock was not tried with a fingerprint or on the Samsung, because that needs the owner. A failed write halfway through a database save is covered by the v0.2.0 rollback test.
+
+## v0.9.0 results on 13 December 2026
+
+APK `artifacts/GlyphRelay-0.9.0-debug.apk`, SHA-256 `1dd4f6d529022175637ff061fe0a532fbd4e4d9b6b815ce24156556b747a93a1`. These browser results replace the ones of v0.1.0.
+
+| Browser on the Samsung, Android 17, HeliBoard | Plain | Email | Password | Multiline |
+| --- | --- | --- | --- | --- |
+| Firefox 162.0 normal | Expanded | Expanded | Unchanged, as required | Expanded |
+| Firefox 162.0 private | Expanded | Expanded | Unchanged, as required | Expanded |
+| Jelly 17, Android WebView 158 | Expanded | Expanded | Unchanged, as required | Expanded |
+
+| Check | Where | Result |
+| --- | --- | --- |
+| 37 unit tests. New cases cover 50,000 random edits, recovery of overwritten keys, the smallest change for Firefox, web text fields and a missing text class. | PC | Pass |
+| 17 device tests. The new one plans a replacement with 5,000 rules. | Emulator | Pass. Planning took 3 ms. |
+| Eight shortcuts in a row with a fixed delay between keys, full text compared | Emulator | 10, 20 and 30 ms: 8 of 8 runs exact. 5 ms: 6 of 8. 0 ms: 5 of 8. Before the fix, letters also disappeared at 30 ms. |
+| Native fixture with plain, email, password, PIN and cursor in the middle | Emulator | Pass |
+| Compose fixture, Unrecognized fields off | Emulator | Plain, state and email expand. Hidden, visible and unlabeled passwords stay unchanged. |
+| Settings search, Files search and the first name in Google Contacts, also as `Mail1` | Emulator | Expanded. Nothing was saved. |
+| Process killed, phone restarted, battery saver, deep idle, restricted standby, screen off and rotation halfway a shortcut | Emulator | Expanded each time |
+| Accessibility access revoked | Emulator | Nothing expands and the overview shows what to do. Works again after access returns. |
+| Undo with backspace in native and Compose fields | Emulator | Pass |
+| Names and size of every control in the overview, settings and editor | Emulator | Every control has a name and is at least 48 dp |
+| 60 seconds idle with the service on | Both | 0 ms CPU time on the Samsung, 20 ms on the emulator |
+| Update from v0.5.0 | Samsung | Service connected. `mail1 ` expanded in the native plain field. |
+| Permissions and exported parts of the APK | PC | No internet permission. Only the start screen is open to other apps. The service and tile need system permissions. |
+
+Known limits:
+
+- Firefox sometimes describes a field as empty right after a switch between normal and private tabs. This happened on 5 of the 18 pages opened during these tests, all directly after such a switch. GlyphRelay then does nothing on that page. The next tab in the same mode worked.
+- Firefox, and fields without a type, need Android 13. On Android 10 to 12 Firefox does not work, and Compose needs Unrecognized fields. No device or image with Android 10 to 12 was available, so those versions are untested.
+- Undo with backspace does not work in Firefox. It was not checked in Chromium.
+- A password that a web page shows as plain text is an ordinary text field for Android. GlyphRelay recognizes it only by its label.
+- Android cannot always tell a pasted or dictated space from a typed one.
+- With the cursor inside an existing word, HeliBoard can drop the first letter. This also happens with GlyphRelay turned off.
+- Not tested: Chrome and Brave, because their first start asks to accept terms. Chromium private tabs, other keyboards, listening with TalkBack, and the fingerprint lock and tile on the Samsung.

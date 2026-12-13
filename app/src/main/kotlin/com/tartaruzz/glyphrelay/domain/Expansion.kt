@@ -47,11 +47,36 @@ internal fun String.toSingleLine(): String = replace(lineBreaks, " ")
 
 internal data class Expansion(val text: String, val cursor: Int)
 
+/** The smallest change that turns [text] into this expansion: replace start until [oldCursor] with the string. */
+internal fun Expansion.changeFrom(text: String, oldCursor: Int): Pair<Int, String> {
+    val end = this.text.length - (text.length - oldCursor)
+    val start = text.commonPrefixWith(this.text).length.coerceAtMost(minOf(oldCursor, end))
+    return start to this.text.substring(start, end)
+}
+
 /** The field after one press of backspace, right after this expansion. Null if nothing can be deleted. */
 internal fun Expansion.afterBackspace(): Expansion? {
     if (cursor == 0) return null
     val start = text.offsetByCodePoints(cursor, -1)
     return Expansion(text.removeRange(start, cursor), start)
+}
+
+/**
+ * Puts back keys that were typed while this expansion was being written, and were overwritten by it.
+ * [original] is the field the expansion was based on, [typed] the same field with those keys, [now] the field as it is.
+ * Null when the field no longer looks like that.
+ */
+internal fun Expansion.recover(original: Expansion, typed: String, now: Expansion): Expansion? {
+    val lost = typed.insertedAt(original) ?: return null
+    val later = now.text.insertedAt(this) ?: return null
+    if (lost.isEmpty() || now.cursor - cursor !in 0..later.length) return null
+    return Expansion(now.text.replaceRange(cursor, cursor, lost), now.cursor + lost.length)
+}
+
+private fun String.insertedAt(base: Expansion): String? {
+    val head = base.text.take(base.cursor)
+    val tail = base.text.drop(base.cursor)
+    return if (length >= base.text.length && startsWith(head) && endsWith(tail)) substring(head.length, length - tail.length) else null
 }
 
 /** Finds the rule for this app. The longest matching shortcut wins, so the result never depends on order. */
