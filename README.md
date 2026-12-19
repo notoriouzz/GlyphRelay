@@ -40,15 +40,6 @@ The [user guide](USER_GUIDE.md) explains how everything works.
 
 **Updating:** download the new `GlyphRelay.apk` and install it over the old one. Your rules stay.
 
-### Coming from the test version 1.0.0-rc1?
-
-Version 1.0.0 has its own signing key, so it can't be installed over the test version:
-
-1. In the test version, make a backup (Settings → Make a backup).
-2. Uninstall the test version.
-3. Install GlyphRelay 1.0.0 and turn on accessibility access again.
-4. Restore your backup (Settings → Import or restore a backup).
-
 ## Good to know
 
 - A replacement is **one word or short text on one line**.
@@ -63,7 +54,11 @@ GlyphRelay has no account, no internet permission, no ads and no tracking. What 
 
 ## Support
 
-Enjoying the app? You can buy me a coffee on [Ko-fi](https://ko-fi.com/tartaruzz). Found a problem? Open an issue in this repository, with your phone, Android version, keyboard and the app where it happened. Leave out passwords and personal texts.
+Enjoying the app? You can buy me a coffee on Ko-fi:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/tartaruzz)
+
+Found a problem? Open an issue in this repository, with your phone, Android version, keyboard and the app where it happened. Leave out passwords and personal texts.
 
 ## For developers
 

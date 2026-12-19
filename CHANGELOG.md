@@ -3,7 +3,6 @@
 ## v1.0.0 first stable release
 
 - The same app as 1.0.0-rc1, now signed with its own release key.
-- It can't be installed over the test version. Make a backup there, uninstall it, install 1.0.0 and restore the backup.
 - The README and the user guide are written for users.
 
 ## v1.0.0-rc1 release candidate
