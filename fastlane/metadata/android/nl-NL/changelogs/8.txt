@@ -1,0 +1,1 @@
+Eerste stabiele versie. Afkortingen, groepen, regels per app, datum en tijd, ongedaan maken, back-ups, importeren en exporteren, app-slot, Nederlands en Engels.

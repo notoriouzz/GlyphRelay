@@ -1,6 +1,6 @@
 # Development
 
-Package `com.tartaruzz.glyphrelay`, Android 10 (API 29) and later. The current milestone is v1.0.0-rc1. See the [roadmap](ROADMAP.md), the [design](DESIGN.md) and the [test plan](TEST_PLAN.md).
+Package `com.tartaruzz.glyphrelay`, Android 10 (API 29) and later. The current version is v1.0.0. See the [roadmap](ROADMAP.md), the [design](DESIGN.md) and the [test plan](TEST_PLAN.md).
 
 Run all commands from the project root.
 
@@ -37,9 +37,10 @@ This gives an optimized, unsigned APK at `app/build/outputs/apk/release/app-rele
 The owner signs it with a key that stays outside this folder and outside Git. Losing the key means that nobody can install updates over the old app.
 
 ```powershell
-keytool -genkeypair -keystore <safe folder>\glyphrelay.jks -alias glyphrelay -keyalg RSA -keysize 4096 -validity 10000
-apksigner sign --ks <safe folder>\glyphrelay.jks --out GlyphRelay.apk app\build\outputs\apk\release\app-release-unsigned.apk
+powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1
 ```
+
+The script keeps the key in `%USERPROFILE%\appkeys\GlyphRelay\glyphrelay.jks` and makes it the first time. It writes `artifacts\GlyphRelay-<version>.apk`. Keep a copy of the key and its password somewhere safe outside this PC.
 
 Test versions on GitHub are the same release build, signed with the debug key of the development PC. Android does not install an APK with another key over them. Make a backup in the app, remove the test version, install the signed app and restore the backup.
 

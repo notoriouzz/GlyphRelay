@@ -7,8 +7,6 @@
 [![Language](https://img.shields.io/badge/Language-Kotlin-7F52FF)](docs/DEVELOPMENT.md)
 [![Download](https://img.shields.io/badge/Download-APK-9DAFFF)](https://github.com/notoriouzz/GlyphRelay/releases/latest/download/GlyphRelay.apk)
 
-> **Test version 1.0.0-rc1.** Known limits are listed under [Good to know](#good-to-know).
-
 ---
 
 ## Features
@@ -42,14 +40,21 @@ The [user guide](USER_GUIDE.md) explains how everything works.
 
 **Updating:** download the new `GlyphRelay.apk` and install it over the old one. Your rules stay.
 
-**From this test version to the final 1.0.0:** that one gets its own signing key, so it can't be installed over a test version. Make a backup in GlyphRelay (Settings → Make a backup), uninstall the test version, install 1.0.0 and restore the backup.
+### Coming from the test version 1.0.0-rc1?
+
+Version 1.0.0 has its own signing key, so it can't be installed over the test version:
+
+1. In the test version, make a backup (Settings → Make a backup).
+2. Uninstall the test version.
+3. Install GlyphRelay 1.0.0 and turn on accessibility access again.
+4. Restore your backup (Settings → Import or restore a backup).
 
 ## Good to know
 
 - A replacement is **one word or short text on one line**.
 - Password fields are always skipped, and so are fields that say they are for a PIN, code or payment.
 - Apps decide which fields can be changed, so GlyphRelay does not work in every field. **Android 13 or newer** supports the most apps, including Firefox.
-- Tested on a Samsung with Android 17 and the HeliBoard keyboard. Android 10 to 12 and other keyboards have not been tested yet.
+- Tested on two Samsung phones with Android 17 and the HeliBoard keyboard. Android 10 to 12 and other keyboards have not been tested yet.
 - Does nothing happen in one particular app? Try **Settings → Unrecognized fields**.
 
 ## Privacy

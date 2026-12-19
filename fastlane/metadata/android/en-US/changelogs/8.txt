@@ -1,0 +1,1 @@
+First stable release. Shortcuts, groups, per-app rules, dates and times, undo, backups, import and export, app lock, English and Dutch.

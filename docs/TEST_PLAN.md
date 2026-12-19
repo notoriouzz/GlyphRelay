@@ -192,3 +192,17 @@ Known limits:
 | Update from v0.9.0 and the native plain field | Samsung | Expanded |
 
 The backup, manual and app lock checks ran on an earlier build of the same candidate. The only code change after the backup check was the scroll position in the settings. The limits of v0.9.0 still apply.
+
+## v1.0.0 results on 20 December 2026
+
+`artifacts/GlyphRelay-1.0.0.apk`, SHA-256 `1336275ca8cb938a3bfdfbb203e5ad1cafbb322e75cdc1e6916c56931d84f6bf`, signed with the owner's release key, certificate SHA-256 `9fbf58510f2fdfaea41239036fa243a660fd56505b18d87f5689a885e26e8a53`. The code is the same as v1.0.0-rc1. Only the version changed.
+
+| Check | Where | Result |
+| --- | --- | --- |
+| 37 unit tests and lint | PC | Pass, 0 lint errors |
+| Signature, version 1.0.0 (code 8), permissions | PC | Pass. No internet permission. |
+| rc1 tested by the owner | Samsung Galaxy S25, Android 17, HeliBoard | Works, reported by the owner |
+| Backup in rc1, remove rc1, install 1.0.0, restore the backup | Samsung Galaxy S22+ | Pass. The rule came back. |
+| Fixture with synthetic input: plain, email, test password | Samsung Galaxy S22+ | Plain and email expanded. Password unchanged. |
+
+The owner turned on accessibility access on the phone. The device tests on the emulator were not run again, because the code did not change.
