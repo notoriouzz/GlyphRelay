@@ -5,6 +5,8 @@ Typ een afkorting en een spatie, en GlyphRelay vervangt die door het woord of de
 <li>Zoveel afkortingen als je wilt, met groepen, zoeken en sorteren</li>
 <li>Elke afkorting werkt overal of alleen in apps die je kiest</li>
 <li>Voeg de datum, tijd, het weeknummer of een cursorpositie in</li>
+<li>Begin een afkorting met een hoofdletter en de tekst begint er ook mee</li>
+<li>Probeer je afkortingen in de app zelf</li>
 <li>Met backspace kan de afkorting terugkomen</li>
 <li>Tegel in de snelle instellingen om alles te pauzeren</li>
 <li>Back-up met eventueel een wachtwoord, importeren en exporteren als JSON, CSV of tekst</li>

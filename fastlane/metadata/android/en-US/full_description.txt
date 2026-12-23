@@ -5,6 +5,8 @@ Type a short code and a space, and GlyphRelay replaces it with the word or short
 <li>As many shortcuts as you want, with groups, search and sorting</li>
 <li>Each shortcut works everywhere or only in apps you choose</li>
 <li>Insert the date, time, week number or a cursor position</li>
+<li>Start a shortcut with a capital and the text starts with one too</li>
+<li>Try your shortcuts in the app itself</li>
 <li>Backspace can bring the shortcut back</li>
 <li>Quick settings tile to pause everything</li>
 <li>Backup with optional password, import and export as JSON, CSV or text</li>
