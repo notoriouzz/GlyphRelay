@@ -1,4 +1,8 @@
-# GlyphRelay ⌨️
+<div align="center">
+
+<img src="docs/logo.svg" width="120" alt="GlyphRelay logo">
+
+# GlyphRelay
 
 **Type less. Say more. Type a short code and a space, and it becomes the word or short text you chose. In your other apps, with your own keyboard. Fully offline.**
 
@@ -6,6 +10,8 @@
 [![Platform](https://img.shields.io/badge/Platform-Android%2010%2B-3DDC84)](#install)
 [![Language](https://img.shields.io/badge/Language-Kotlin-7F52FF)](docs/DEVELOPMENT.md)
 [![Download](https://img.shields.io/badge/Download-APK-9DAFFF)](https://github.com/notoriouzz/GlyphRelay/releases/latest/download/GlyphRelay.apk)
+
+</div>
 
 ---
 
