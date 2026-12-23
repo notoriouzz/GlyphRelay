@@ -1,0 +1,5 @@
+- Shortcuts keep up when you type on quickly, without lost letters
+- Bold text and mentions stay (Android 13 or later)
+- Works in address fields and in more places in web editors and newer apps
+- Fixed dragging a rule twice and undo after deleting
+- A clear message when saving fails, and your text stays

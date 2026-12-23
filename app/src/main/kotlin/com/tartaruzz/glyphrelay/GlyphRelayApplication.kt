@@ -21,8 +21,12 @@ internal class GlyphRelayApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        loadLibrary()
+    }
+
+    fun loadLibrary() {
         scope.launch {
-            library.load()
+            library.tryLoad() ?: return@launch
             // v0.1.0 kept its single rule and switch here. Both have been copied by now.
             settings.update { it }
             deleteSharedPreferences("poc_rule")

@@ -43,6 +43,7 @@ import com.tartaruzz.glyphrelay.ui.LockScreen
 import com.tartaruzz.glyphrelay.ui.OnboardingScreen
 import com.tartaruzz.glyphrelay.ui.ServiceStatus
 import com.tartaruzz.glyphrelay.ui.SettingsScreen
+import com.tartaruzz.glyphrelay.ui.StoreFailedDialog
 import com.tartaruzz.glyphrelay.ui.TransferDialogs
 import java.time.LocalDate
 
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by app.settings.state.collectAsState()
             val loaded by app.library.state.collectAsState()
+            val failed by app.library.failed.collectAsState()
             val bound by ExpansionService.bound.collectAsState()
             // Null means no editor. An empty id means a new rule.
             var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -101,6 +103,10 @@ class MainActivity : ComponentActivity() {
                 // Keeps unsaved edits and scroll positions while the lock screen is in front.
                 saved.SaveableStateProvider("unlocked") {
                     val screens = rememberSaveableStateHolder()
+                    if (failed) StoreFailedDialog(loaded != null) {
+                        app.library.failed.value = false
+                        if (loaded == null) app.loadLibrary()
+                    }
                     val library = loaded ?: return@SaveableStateProvider
                     val target = editing
                     val status = when {

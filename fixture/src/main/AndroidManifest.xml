@@ -19,5 +19,21 @@
             android:name=".ComposeFixtureActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".EditorsActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize" />
+        <service
+            android:name=".TestKeyboard"
+            android:exported="true"
+            android:permission="android.permission.BIND_INPUT_METHOD"
+            android:process=":keyboard">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/test_keyboard" />
+        </service>
     </application>
 </manifest>

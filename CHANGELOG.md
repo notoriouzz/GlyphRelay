@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.0.1 fast typing, formatting and fixes
+
+- Shortcuts keep up when you type on quickly, and letters no longer disappear or move. Tested with Gboard and HeliBoard.
+- Bold text, mentions and other formatting in the field now stay. This needs Android 13 or later.
+- Shortcuts now also work in address fields, in front of an existing space in Jetpack Compose apps, and at the end of a web editor, also in Firefox.
+- Fixed dragging the same rule a second time.
+- Undo after deleting now always brings back what you deleted last. It also stays after rotating the phone or opening another screen.
+- When a change cannot be saved, the app says so and keeps your text. When the rules cannot be opened, the app no longer crashes and lets you try again.
+- The import preview now counts every rule that will be replaced.
+- The manual explains Advanced Protection and formatting on Android 10 to 12.
+
 ## v1.0.0 first stable release
 
 - The same app as 1.0.0-rc1, now signed with its own release key.

@@ -65,7 +65,7 @@ internal fun Library.merge(file: TransferFile, replace: Boolean, now: Long, newI
                 ),
             ),
         )
-        if (old == null) added++ else replaced++
+        if (old == null) added++ else replaced += same.size
     }
     return Merge(library, added, replaced, skipped, invalid)
 }

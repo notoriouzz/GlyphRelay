@@ -206,3 +206,36 @@ The backup, manual and app lock checks ran on an earlier build of the same candi
 | Fixture with synthetic input: plain, email, test password | Samsung Galaxy S22+ | Plain and email expanded. Password unchanged. |
 
 The owner turned on accessibility access on the phone. The device tests on the emulator were not run again, because the code did not change.
+
+## v1.0.1 results on 23 December 2026
+
+`artifacts/GlyphRelay-1.0.1.apk`, SHA-256 `9c47cde4f306464398cd3bc37628ca55318bfbd5b5caf77c0035adadc6986991`, signed with the owner's release key, certificate SHA-256 `9fbf58510f2fdfaea41239036fa243a660fd56505b18d87f5689a885e26e8a53`. Apart from the signature it has the same content as `GlyphRelay-1.0.1-unsigned.apk`, SHA-256 `2d2e0c372654eabb3a7aad734eb59632f6ab2b6fccfe98078dd2a2c3d67f88e3`.
+
+On the Samsung the shortcut `mail1` was typed on the screen keys of the standard Android keyboard (`com.android.inputmethod.latin`), with synthetic text only. The emulator has Android 17 and WebView 145, the Samsung Android 17 and WebView 158.
+
+| Check | Where | Result |
+| --- | --- | --- |
+| 40 unit tests and lint | PC | Pass, 0 lint errors |
+| 31 device tests, 9 of them with the real service in the test app | Emulator | Pass |
+| Signature, version 1.0.1 (code 9), permissions | PC | Pass. No internet permission. |
+| Update from v1.0.0 | Samsung Galaxy S22+ | The rule and the accessibility access stayed. The app shows Active. |
+| Plain and email field, and the cursor between two lines with an emoji | Samsung Galaxy S22+ | Expanded, cursor behind the replacement |
+| Four shortcuts in a row with a word typed on directly behind each, three times | Samsung Galaxy S22+ | 12 of 12 exact |
+| Bold text and a mention in a native field, postal address field | Samsung Galaxy S22+ | Expanded, formatting stayed |
+| Web editor in WebView 158, at the end of the line and typing on | Samsung Galaxy S22+ | Expanded, bold text stayed |
+| Firefox: plain, email, multiline and a web editor | Samsung Galaxy S22+ | Expanded, bold text stayed |
+| Password in the native, Compose and Firefox test pages | Samsung Galaxy S22+ | Unchanged, as required |
+| Compose field | Samsung Galaxy S22+ | Expanded |
+| Crash log and crashed services | Samsung Galaxy S22+ | None |
+| Failed save, rules that cannot be opened, dragging twice, undo after two deletes, rotation and another screen | Emulator | Pass, part of the device tests |
+| Six shortcuts in a row on the keys of Gboard and HeliBoard, at 60, 90 and 120 ms per key, three times each | Emulator, earlier build | 18 of 18 runs exact |
+| Advanced Protection turned on | Emulator, earlier build | GlyphRelay stayed connected. Later Android versions may block it. |
+
+The first signed build did nothing at the end of a web editor in WebView 158 and in a web editor in Firefox. Both were found on the Samsung, fixed and checked again there with the build above. The later changes also put a key back in the right place that was typed during a replacement, seen at 29 ms per key.
+
+Known limits:
+
+- Two keys within one replacement can change places. This was seen at 13 ms per key at the end of a field, and up to 53 ms in front of other text.
+- Android 10 to 12 write the whole field, so formatting can disappear there. Those versions are still untested.
+- Autocorrect of the keyboard can change a shortcut before GlyphRelay sees it.
+- Undo with backspace was not checked in web editors. TalkBack, Brave, Chrome, the Samsung keyboard and SwiftKey were not tested.

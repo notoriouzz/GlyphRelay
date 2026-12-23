@@ -1,0 +1,5 @@
+- Afkortingen houden snel doortypen bij, zonder verdwenen letters
+- Vette tekst en vermeldingen blijven staan (Android 13 of nieuwer)
+- Werkt in adresvelden en op meer plekken in webeditors en nieuwere apps
+- Een regel twee keer slepen en ongedaan maken na verwijderen werken goed
+- Een duidelijke melding als opslaan mislukt, en je tekst blijft staan

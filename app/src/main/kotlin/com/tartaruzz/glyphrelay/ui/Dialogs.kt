@@ -32,6 +32,14 @@ internal fun ConfirmDialog(title: String, text: String, confirm: String, onDismi
     )
 }
 
+/** The phone could not open the rules, or could not save a change while they were [loaded]. */
+@Composable
+internal fun StoreFailedDialog(loaded: Boolean, onConfirm: () -> Unit) = AlertDialog(
+    onDismissRequest = onConfirm,
+    text = { Text(stringResource(if (loaded) R.string.save_failed else R.string.load_failed)) },
+    confirmButton = { TextButton(onConfirm) { Text(stringResource(if (loaded) R.string.ok else R.string.try_again)) } },
+)
+
 @Composable
 internal fun <T> ChoiceDialog(
     title: String,

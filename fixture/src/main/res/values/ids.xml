@@ -8,4 +8,9 @@
     <item type="id" name="prepare_button" />
     <item type="id" name="check_button" />
     <item type="id" name="result" />
+    <item type="id" name="rich_field" />
+    <item type="id" name="rich_state" />
+    <item type="id" name="postal_field" />
+    <item type="id" name="web_editor" />
+    <item type="id" name="web_state" />
 </resources>

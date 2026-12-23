@@ -25,7 +25,7 @@ Tap **+ New rule**, fill in the shortcut and the replacement, and tap **Save**.
 - **Rule is on** turns one rule off without deleting it.
 - **Note** is only for you. It is never inserted.
 
-Under **⋮** next to a rule you can edit, duplicate, copy, move, turn off or delete it. Press and hold a rule to select several at once.
+Under **⋮** next to a rule you can edit, duplicate, copy, move, turn off or delete it. Press and hold a rule to select several at once. After deleting, **Undo** brings back what you deleted last.
 
 ## Date, time and cursor
 
@@ -78,6 +78,9 @@ The app lock asks for your fingerprint, face or screen lock before it shows your
 - **The keyboard changes the shortcut.** Add the shortcut to the dictionary of your keyboard.
 - **Nothing happens in Firefox.** This needs Android 13 or newer. After switching to or from a private tab, open a new tab. In other browsers, private tabs work only if the browser allows it.
 - **It stops after a while.** Open **Settings → Battery settings** and set GlyphRelay to unrestricted.
+- **Bold text or a mention disappears.** This can happen on Android 10 to 12, where GlyphRelay has to write the whole field again. Android 13 and later change only the shortcut.
+- **Advanced Protection is on.** This Android setting for extra security can block apps that use accessibility access, such as GlyphRelay. Shortcuts then stop working for as long as it is on.
+- **"This change could not be saved."** The phone could not write to its storage. Nothing has changed and your text is still in the editor. Free up some storage and save again.
 
 ## Deleting
 

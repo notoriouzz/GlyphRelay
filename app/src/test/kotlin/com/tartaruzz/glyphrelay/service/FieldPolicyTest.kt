@@ -12,6 +12,7 @@ class FieldPolicyTest {
         assertTrue(allowsTextInput(text))
         assertTrue(allowsTextInput(text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS))
         assertTrue(allowsTextInput(text or InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT))
+        assertTrue(allowsTextInput(text or InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS))
         assertTrue(allowsTextInput(text or InputType.TYPE_TEXT_FLAG_MULTI_LINE))
     }
 

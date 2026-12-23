@@ -18,6 +18,7 @@ import kotlin.system.measureTimeMillis
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -74,6 +75,19 @@ class LibraryStoreTest {
         val rule = store.load().rules.single()
         assertEquals(listOf("mail1", "a b", true), listOf(rule.trigger, rule.replacement, rule.keepSpace))
         assertEquals(rule, reopen(store).rules.single())
+    }
+
+    @Test
+    fun rulesThatCannotBeOpenedGiveAMessageAndLoadLater() = runBlocking {
+        val file = context.getDatabasePath(name)
+        assertTrue(file.mkdirs())
+        val store = LibraryStore(context, name)
+        assertNull(store.tryLoad())
+        assertTrue(store.failed.value)
+        assertNull(store.state.value)
+        assertTrue(file.delete())
+        assertEquals(Library(), store.tryLoad())
+        store.close()
     }
 
     @Test

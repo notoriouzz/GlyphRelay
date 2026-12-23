@@ -64,6 +64,15 @@ class TransferTest {
     }
 
     @Test
+    fun replacingCountsEveryRuleThatDisappears() {
+        val scoped = Library().save(Rule("sig", "work", id = "1", apps = setOf("com.a")), 1)
+            .save(Rule("sig", "home", id = "2", apps = setOf("com.b")), 2)
+        val merge = scoped.merge(file(Rule("sig", "everywhere")), replace = true, 9, newId)
+        assertEquals(listOf("everywhere"), merge.library.rules.map { it.replacement })
+        assertEquals(listOf(0, 2), listOf(merge.added, merge.replaced))
+    }
+
+    @Test
     fun rulesForOtherAppsAndDuplicatesInTheFileSurvive() {
         val scoped = library.save(Rule("only", "a", id = "3", apps = setOf("com.a")), 3)
         assertEquals(1, scoped.merge(file(Rule("only", "b", apps = setOf("com.b"))), false, 9, newId).added)

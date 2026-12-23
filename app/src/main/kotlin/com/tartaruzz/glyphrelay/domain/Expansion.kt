@@ -54,6 +54,25 @@ internal fun Expansion.changeFrom(text: String, oldCursor: Int): Pair<Int, Strin
     return start to this.text.substring(start, end)
 }
 
+/**
+ * How the field should look when [now] shows this expansion of [from] plus keys that were typed at the same time.
+ * Such a key can be behind the replacement, or in front of it when it replaced the selected shortcut first.
+ * The keys in [late] were there before the change, so they come first.
+ * Null when [now] shows something else.
+ */
+internal fun Expansion.withLateKeys(from: Expansion, now: String, late: String = ""): Expansion? {
+    val (start, replacement) = changeFrom(from.text, from.cursor)
+    val changed = now.insertedAt(Expansion(from.text.removeRange(start, from.cursor), start)) ?: return null
+    val at = changed.indexOf(replacement)
+    if (at < 0) return null
+    val behind = changed.substring(at + replacement.length)
+    if (!behind.startsWith(late)) return null
+    return plus(late + changed.take(at) + behind.removePrefix(late))
+}
+
+/** This expansion with [keys] typed at its cursor. */
+internal fun Expansion.plus(keys: String) = Expansion(text.replaceRange(cursor, cursor, keys), cursor + keys.length)
+
 /** The field after one press of backspace, right after this expansion. Null if nothing can be deleted. */
 internal fun Expansion.afterBackspace(): Expansion? {
     if (cursor == 0) return null
@@ -73,10 +92,23 @@ internal fun Expansion.recover(original: Expansion, typed: String, now: Expansio
     return Expansion(now.text.replaceRange(cursor, cursor, lost), now.cursor + lost.length)
 }
 
-private fun String.insertedAt(base: Expansion): String? {
+/** What was typed at the cursor of [base] to get this text. Null when something else changed too. */
+internal fun String.insertedAt(base: Expansion): String? {
     val head = base.text.take(base.cursor)
     val tail = base.text.drop(base.cursor)
     return if (length >= base.text.length && startsWith(head) && endsWith(tail)) substring(head.length, length - tail.length) else null
+}
+
+internal const val NO_BREAK_SPACE = '\u00A0'
+
+/** The field before this edit when the edit is one typed space. Null for every other edit. */
+internal fun textBeforeSpace(text: String, before: String, from: Int, added: Int, removed: Int): String? {
+    fun isSpace(index: Int) = text.getOrNull(index).let { it == ' ' || it == NO_BREAK_SPACE }
+    if (removed != 0) return null
+    if (before.length + added == text.length) return before.takeIf { added == 1 && isSpace(from) }
+    // Chromium ignores a space at the end of a web editor and repeats the edit before it: the last letter,
+    // together with the space in front of a word of one letter.
+    return text.dropLast(1).takeIf { added in 1..2 && before.length + added == it.length && isSpace(text.lastIndex) }
 }
 
 /** Finds the rule for this app. The longest matching shortcut wins, so the result never depends on order. */

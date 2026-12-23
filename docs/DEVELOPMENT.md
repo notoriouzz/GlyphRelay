@@ -1,6 +1,6 @@
 # Development
 
-Package `com.tartaruzz.glyphrelay`, Android 10 (API 29) and later. The current version is v1.0.0. See the [roadmap](ROADMAP.md), the [design](DESIGN.md) and the [test plan](TEST_PLAN.md).
+Package `com.tartaruzz.glyphrelay`, Android 10 (API 29) and later. The current version is v1.0.1. See the [roadmap](ROADMAP.md), the [design](DESIGN.md) and the [test plan](TEST_PLAN.md).
 
 Run all commands from the project root.
 
@@ -20,7 +20,7 @@ English and Dutch texts come from one table. Edit `tools/strings.py` and run `py
 
 ## Device tests
 
-Run the device tests on an emulator only, because they replace all rules:
+Run the device tests on an emulator only, because they replace all rules. `ExpansionServiceTest` runs the real service in the test app and types with a small keyboard that the test app brings along:
 
 ```bash
 bash tools/emulator-tests.sh emulator-5554
@@ -52,3 +52,4 @@ Test versions on GitHub are the same release build, signed with the debug key of
 4. The owner approves the release, signs the APK and keeps a copy of the key.
 5. Create a GitHub release with a version tag. Name the APK `GlyphRelay.apk`, because the download link in the README depends on that name. Put the SHA-256 in the release notes.
 6. For the public 1.0.0, the owner makes the repository public. First decide about the phone serial in the test plan and the local path in the specification: they are also in the Git history. F-Droid needs that and the version tag.
+7. Before spreading the app widely, look at Google's [developer verification](https://support.google.com/android-developer-console/answer/16561738?hl=en). Certified Android phones will ask for it for apps from outside the Play Store too.

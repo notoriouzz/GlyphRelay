@@ -45,7 +45,7 @@ The [user guide](USER_GUIDE.md) explains how everything works.
 - A replacement is **one word or short text on one line**.
 - Password fields are always skipped, and so are fields that say they are for a PIN, code or payment.
 - Apps decide which fields can be changed, so GlyphRelay does not work in every field. **Android 13 or newer** supports the most apps, including Firefox.
-- Tested on two Samsung phones with Android 17 and the HeliBoard keyboard. Android 10 to 12 and other keyboards have not been tested yet.
+- Tested on two Samsung phones with Android 17, with HeliBoard and the standard Android keyboard. Gboard was tested on an Android 17 emulator. Android 10 to 12 and other keyboards have not been tested yet.
 - Does nothing happen in one particular app? Try **Settings → Unrecognized fields**.
 
 ## Privacy

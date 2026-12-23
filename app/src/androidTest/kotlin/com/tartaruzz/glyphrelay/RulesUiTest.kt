@@ -1,6 +1,8 @@
 package com.tartaruzz.glyphrelay
 
+import android.database.sqlite.SQLiteDatabase
 import android.os.Build
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -25,9 +28,11 @@ import com.tartaruzz.glyphrelay.data.Settings
 import com.tartaruzz.glyphrelay.data.ThemeMode
 import com.tartaruzz.glyphrelay.domain.Library
 import com.tartaruzz.glyphrelay.domain.Rule
+import com.tartaruzz.glyphrelay.domain.SortOrder
 import com.tartaruzz.glyphrelay.domain.moveToGroup
 import com.tartaruzz.glyphrelay.domain.save
 import com.tartaruzz.glyphrelay.domain.saveGroup
+import com.tartaruzz.glyphrelay.domain.visibleRules
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -128,6 +133,68 @@ class RulesUiTest {
         click(R.string.undo)
         compose.waitUntil(5_000) { library.rules.size == 2 }
         compose.onNodeWithText("first text").assertIsDisplayed()
+    }
+
+    @Test
+    fun undoBringsBackTheLastDeletedRule() {
+        options("aa")
+        click(R.string.delete)
+        compose.waitUntil(5_000) { library.rules.size == 1 }
+        options("bb")
+        click(R.string.delete)
+        compose.waitUntil(5_000) { library.rules.isEmpty() }
+        click(R.string.undo)
+        compose.waitUntil(5_000) { library.rules.isNotEmpty() }
+        assertEquals(listOf("bb"), library.rules.map(Rule::trigger))
+        compose.onNodeWithText(text(R.string.undo)).assertDoesNotExist()
+    }
+
+    @Test
+    fun undoSurvivesRotationAndAnotherScreen() {
+        options("aa")
+        click(R.string.delete)
+        compose.waitUntil(5_000) { library.rules.size == 1 }
+        activity.recreate()
+        compose.onNodeWithText("second text").performClick()
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        click(R.string.undo)
+        compose.waitUntil(5_000) { library.rules.size == 2 }
+    }
+
+    @Test
+    fun aRuleCanBeDraggedAgainAndAgain() {
+        runBlocking { app.library.update { it.save(Rule("cc", "third text", id = "3"), 3) } }
+        app.settings.update { it.copy(sort = SortOrder.MANUAL) }
+        for (expected in listOf("213", "231")) {
+            val menu = compose.onNodeWithContentDescription(text(R.string.options_for, "aa")).fetchSemanticsNode().boundsInRoot
+            val dp = app.resources.displayMetrics.density
+            compose.onRoot().performTouchInput {
+                // The handle is the 48 dp in front of the menu button. One row is a little over 48 dp high.
+                down(Offset(menu.left - 24 * dp, menu.center.y))
+                repeat(20) { moveBy(Offset(0f, 3 * dp)) }
+                up()
+            }
+            compose.waitUntil(5_000) { library.visibleRules(null, "", SortOrder.MANUAL).joinToString("") { it.id } == expected }
+        }
+    }
+
+    @Test
+    fun aFailedSaveKeepsTheTextAndSaysSo() {
+        val database = SQLiteDatabase.openDatabase(app.getDatabasePath("library.db").path, null, SQLiteDatabase.OPEN_READWRITE)
+        database.execSQL("CREATE TRIGGER full BEFORE UPDATE ON rules BEGIN SELECT RAISE(ABORT, 'full'); END")
+        try {
+            compose.onNodeWithText("first text").performClick()
+            compose.onNodeWithText("first text").performTextReplacement("typed with care")
+            click(R.string.save)
+            compose.waitUntil(5_000) { compose.onAllNodesWithText(text(R.string.save_failed)).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            database.execSQL("DROP TRIGGER full")
+            database.close()
+        }
+        click(R.string.ok)
+        compose.onNodeWithText("typed with care").assertIsDisplayed()
+        click(R.string.save)
+        compose.waitUntil(5_000) { library.rules.any { it.replacement == "typed with care" } }
     }
 
     @Test

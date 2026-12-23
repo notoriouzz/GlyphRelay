@@ -57,9 +57,17 @@ The database relies on the app sandbox and the file encryption of Android. An ow
 
 ## Two ways to write
 
-`ACTION_SET_TEXT` writes the whole field. A key that arrives between the last check and the write would be lost. The text event of that key still names the old text, so GlyphRelay can tell what was overwritten and puts it back, but only if the field still holds the expansion.
+On Android 13 and later `flagInputMethodEditor` gives the service the same connection to the field that a keyboard has. GlyphRelay checks the complete text, the cursor and the field type through it, selects exactly the shortcut and types over it. Formatting, mentions and the rest of the field stay as they are. This is also the only way that works in Firefox, which reports no cursor and offers no `ACTION_SET_TEXT`.
 
-Firefox reports no cursor and does not offer `ACTION_SET_TEXT`. On Android 13 and later `flagInputMethodEditor` gives the service the same connection to the field that a keyboard has. GlyphRelay uses it only there. It checks the complete text, the cursor and the field type through that connection, then selects the shortcut and types over it.
+Selecting and typing are two steps and Android offers no way to join them. A key can arrive before, between or after them. GlyphRelay therefore reads the field again directly afterwards and puts such a key where typing continues. At the end of a field the cursor moves in the same step as the text. Two keys within one replacement can still change places. On the emulator that was seen at 13 ms per key at the end of a field, and up to 53 ms in front of other text. People type slower than that.
+
+Everywhere else `ACTION_SET_TEXT` writes the whole field: on Android 10 to 12, and in fields that are not open to a keyboard connection. That removes formatting. A key that arrives between the last check and the write would be lost. The text event of that key still names the old text, so GlyphRelay can tell what was overwritten and puts it back, but only if the field still holds the expansion.
+
+Next to an existing space, Compose and Chromium can name the wrong space in their text event. The cursor of the field decides which space was typed. A web editor in Chromium or Firefox stores a space at the end of a line as a no-break space, and only there that counts as a space. Android WebView 158 also leaves that space out of its text event and repeats the edit before it. GlyphRelay recognizes this by a text that is one space longer than the event says.
+
+## When storage fails
+
+A failed save changes nothing, shows one message and keeps the editor open with its text. If the rules cannot be opened, the app offers to try again and never replaces the file.
 
 ## Midnight Pro
 

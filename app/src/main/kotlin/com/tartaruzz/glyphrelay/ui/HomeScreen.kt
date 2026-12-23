@@ -32,6 +32,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,25 +109,33 @@ internal fun HomeScreen(
     val rules = remember(library, group, query, settings.sort) { library.visibleRules(group, query, settings.sort) }
     val selected = selection.intersect(library.rules.mapTo(HashSet(), Rule::id))
     val undo = stringResource(R.string.undo)
+    val deleted by store.deleted.collectAsState()
 
     fun delete(ids: Set<String>) {
         selection = emptySet()
         scope.launch {
-            val deleted = library.rules.filter { it.id in ids }
-            store.update { it.delete(ids) }
-            val result = snackbar.showSnackbar(
-                resources.getQuantityString(R.plurals.rules_deleted, deleted.size, deleted.size),
-                undo, duration = SnackbarDuration.Long,
-            )
-            if (result == SnackbarResult.ActionPerformed) store.update { it.restore(deleted) }
+            val rules = library.rules.filter { it.id in ids }
+            if (store.tryUpdate { it.delete(ids) } != null) store.deleted.value = rules
+        }
+    }
+
+    // A newer deletion takes the place of the message, and the message returns after a rotation or another screen.
+    LaunchedEffect(deleted) {
+        if (deleted.isEmpty()) return@LaunchedEffect
+        val result = snackbar.showSnackbar(
+            resources.getQuantityString(R.plurals.rules_deleted, deleted.size, deleted.size),
+            undo, duration = SnackbarDuration.Long,
+        )
+        if (result != SnackbarResult.ActionPerformed || store.tryUpdate { it.restore(deleted) } != null) {
+            store.deleted.compareAndSet(deleted, emptyList())
         }
     }
 
     fun setEnabled(ids: Set<String>, enabled: Boolean) {
         selection = emptySet()
         scope.launch {
-            val skipped = store.update { it.setEnabled(ids, enabled) }
-                .rules.count { it.id in ids && it.enabled != enabled }
+            val changed = store.tryUpdate { it.setEnabled(ids, enabled) } ?: return@launch
+            val skipped = changed.rules.count { it.id in ids && it.enabled != enabled }
             if (skipped > 0) {
                 snackbar.showSnackbar(resources.getQuantityString(R.plurals.rules_conflict, skipped, skipped))
             }
@@ -165,7 +175,7 @@ internal fun HomeScreen(
                         onSelect = { groupId = it },
                         onAdd = { naming = Group("", "") },
                         onRename = { naming = it },
-                        onShift = { id, by -> scope.launch { store.update { it.shiftGroup(id, by) } } },
+                        onShift = { id, by -> scope.launch { store.tryUpdate { it.shiftGroup(id, by) } } },
                         onDelete = { deletingGroup = it },
                     )
                 }
@@ -188,7 +198,7 @@ internal fun HomeScreen(
                     modifier = Modifier.weight(1f),
                     onOpen = { onEdit(it.id, false) },
                     onToggleSelect = { selection = if (it.id in selected) selected - it.id else selected + it.id },
-                    onReorder = { ids -> scope.launch { store.update { it.reorder(ids) } } },
+                    onReorder = { ids -> scope.launch { store.tryUpdate { it.reorder(ids) } } },
                 ) { rule, close ->
                     MenuItem(R.string.edit, close) { onEdit(rule.id, false) }
                     MenuItem(R.string.duplicate, close) { onEdit(rule.id, true) }
@@ -229,15 +239,14 @@ internal fun HomeScreen(
             onDismiss = { moving = null },
         ) { target ->
             selection = emptySet()
-            scope.launch { store.update { it.moveToGroup(ids, target) } }
+            scope.launch { store.tryUpdate { it.moveToGroup(ids, target) } }
         }
     }
     naming?.let { target ->
         GroupNameDialog(library, target, onDismiss = { naming = null }) { name ->
             val id = target.id.ifEmpty { UUID.randomUUID().toString() }
             scope.launch {
-                store.update { it.saveGroup(id, name) }
-                groupId = id
+                if (store.tryUpdate { it.saveGroup(id, name) } != null) groupId = id
             }
         }
     }
@@ -245,7 +254,7 @@ internal fun HomeScreen(
         ConfirmDialog(
             stringResource(R.string.delete_group_title, target.name), stringResource(R.string.delete_group_text),
             stringResource(R.string.delete), onDismiss = { deletingGroup = null },
-        ) { scope.launch { store.update { it.deleteGroup(target.id) } } }
+        ) { scope.launch { store.tryUpdate { it.deleteGroup(target.id) } } }
     }
 }
 

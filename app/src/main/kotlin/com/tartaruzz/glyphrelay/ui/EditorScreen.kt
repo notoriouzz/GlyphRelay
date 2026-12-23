@@ -83,8 +83,8 @@ internal fun EditorScreen(store: LibraryStore, library: Library, settings: Setti
                 enabled = (draft != start || isNew) && problems.isEmpty() && conflict == null,
                 onClick = {
                     scope.launch {
-                        store.update { it.save(draft, System.currentTimeMillis()) }
-                        onClose()
+                        // After a failure the editor stays open, so nothing typed is lost.
+                        if (store.tryUpdate { it.save(draft, System.currentTimeMillis()) } != null) onClose()
                     }
                 },
             ) { Text(stringResource(R.string.save)) }

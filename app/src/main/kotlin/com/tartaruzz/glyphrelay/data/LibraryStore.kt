@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteOpenHelper
 import com.tartaruzz.glyphrelay.domain.Group
 import com.tartaruzz.glyphrelay.domain.Library
@@ -45,6 +46,12 @@ internal class LibraryStore(private val context: Context, name: String = "librar
     /** Null until the first load has finished. */
     val state = current.asStateFlow()
 
+    /** True after the rules could not be opened or saved. The app shows it once. */
+    val failed = MutableStateFlow(false)
+
+    /** The rules that were deleted last, only in memory, for as long as they can be brought back. */
+    val deleted = MutableStateFlow(emptyList<Rule>())
+
     suspend fun load(): Library = withContext(Dispatchers.IO) {
         mutex.withLock { current.value ?: read().also { current.value = it } }
     }
@@ -58,6 +65,19 @@ internal class LibraryStore(private val context: Context, name: String = "librar
             current.value = new
             new
         }
+    }
+
+    /** Null, with [failed] set, when the phone could not open the rules. */
+    suspend fun tryLoad(): Library? = orFailed { load() }
+
+    /** Null, with [failed] set, when the phone could not save the change. */
+    suspend fun tryUpdate(change: (Library) -> Library): Library? = orFailed { update(change) }
+
+    private inline fun orFailed(block: () -> Library): Library? = try {
+        block()
+    } catch (_: SQLiteException) {
+        failed.value = true
+        null
     }
 
     fun close() = database.close()

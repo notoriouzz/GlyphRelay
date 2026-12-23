@@ -75,12 +75,14 @@ internal fun RuleTable(
         if (order != rules) onReorder(order.map(Rule::id))
     }
 
-    fun drag(id: String, by: Float) {
+    // The gesture code of a row outlives a change of the rules, so it must always reach the current order.
+    val drag by rememberUpdatedState { id: String, by: Float ->
         offset += by
         val items = listState.layoutInfo.visibleItemsInfo
-        val me = items.firstOrNull { it.key == id } ?: return
+        val me = items.firstOrNull { it.key == id } ?: return@rememberUpdatedState
         val center = me.offset + offset + me.size / 2f
-        val target = items.firstOrNull { it.key != id && center > it.offset && center < it.offset + it.size } ?: return
+        val target = items.firstOrNull { it.key != id && center > it.offset && center < it.offset + it.size }
+            ?: return@rememberUpdatedState
         // Swap only past the middle of the neighbor, so rows of different heights do not flicker.
         val middle = target.offset + target.size / 2f
         val below = target.index > me.index

@@ -153,4 +153,40 @@ class ExpansionTest {
         }
         assertTrue(expanded > 1_000)
     }
+
+    @Test
+    fun keysTypedDuringAChangeEndUpWhereTypingContinues() {
+        val from = Expansion("x bb y", 5)
+        val to = Expansion("x text b y", 9)
+        fun settled(text: String) = to.withLateKeys(from, text)
+        assertEquals(to, settled("x text b y"))
+        assertEquals(Expansion("x text b dey", 11), settled("x text b dey"))
+        // This key replaced the selected shortcut, just before the replacement arrived.
+        assertEquals(Expansion("x text b dy", 10), settled("x dtext b y"))
+        assertEquals(Expansion("x text b dey", 11), settled("x dtext b ey"))
+        // "be" was already there when "n" replaced the shortcut, and "d" came last.
+        assertEquals(Expansion("x text b bendy", 13), to.withLateKeys(from, "x ntext b bedy", late = "be"))
+        // Something else changed the field, or the change has not arrived.
+        assertNull(settled("x bb y"))
+        assertNull(settled("text b "))
+
+        val marker = Expansion("()", 1)
+        assertEquals(Expansion("(d)", 2), marker.withLateKeys(Expansion("cc ", 3), "()d"))
+        assertEquals(Expansion("(d)", 2), marker.withLateKeys(Expansion("cc ", 3), "d()"))
+    }
+
+    @Test
+    fun onlyATypedSpaceCounts() {
+        assertEquals("x aa", textBeforeSpace("x aa ", "x aa", from = 4, added = 1, removed = 0))
+        assertEquals("aax", textBeforeSpace("aa x", "aax", from = 2, added = 1, removed = 0))
+        assertNull(textBeforeSpace("x aa", "x a", from = 3, added = 1, removed = 0))
+        assertNull(textBeforeSpace("aa ", "aa x", from = 3, added = 0, removed = 1))
+        assertNull(textBeforeSpace("aa ", "", from = 0, added = 3, removed = 0))
+
+        // Recorded from Android WebView 158. It ignores a space at the end and repeats the edit before it.
+        assertEquals("end mail1", textBeforeSpace("end mail1\u00A0", "end mail", from = 8, added = 1, removed = 0))
+        assertEquals("end m", textBeforeSpace("end m\u00A0", "end", from = 3, added = 2, removed = 0))
+        assertNull(textBeforeSpace("end\u00A0", "", from = 0, added = 3, removed = 0))
+        assertNull(textBeforeSpace("end mail1\u00A0", "end mail1 x", from = 9, added = 0, removed = 2))
+    }
 }
