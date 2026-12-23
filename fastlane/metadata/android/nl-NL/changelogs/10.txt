@@ -1,0 +1,6 @@
+- Nieuw uiterlijk met je afkortingen als toetsen
+- Probeer een afkorting meteen op het beginscherm
+- Begin een afkorting met een hoofdletter en de tekst doet dat ook
+- Een nieuwe installatie begint met een voorbeeld, mvg
+- Toegang en batterij stap voor stap met één knop
+- Duidelijkere editor

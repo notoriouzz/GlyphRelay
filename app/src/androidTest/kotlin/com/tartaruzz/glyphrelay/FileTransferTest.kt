@@ -1,7 +1,6 @@
 package com.tartaruzz.glyphrelay
 
 import android.net.Uri
-import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.tartaruzz.glyphrelay.data.Accent
@@ -35,7 +34,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Replaces the rules of the installed app, so it refuses to run on a real phone. */
+/** Replaces all rules of the debug build, which is an app of its own. */
 @RunWith(AndroidJUnit4::class)
 class FileTransferTest {
     private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as GlyphRelayApplication
@@ -47,7 +46,7 @@ class FileTransferTest {
 
     @Before
     fun start() {
-        check(Build.HARDWARE == "ranchu") { "Emulator only: this test deletes rules" }
+        check(app.packageName.endsWith(".debug")) { "Never on the released app: this test deletes rules" }
         app.settings.update { Settings(introduced = true, accent = Accent.ROSE) }
         runBlocking { app.library.load(); app.library.update { sample } }
     }

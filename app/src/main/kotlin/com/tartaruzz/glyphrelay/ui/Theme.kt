@@ -37,7 +37,10 @@ internal data class Tokens(
     val secondary: Color,
     val replacement: Color,
     val error: Color,
-)
+) {
+    /** The lower edge of a key. */
+    val keyEdge: Color get() = lerp(selectedTab, primary, 0.35f)
+}
 
 internal val MidnightDark = Tokens(
     dark = true,

@@ -3,7 +3,6 @@ package com.tartaruzz.glyphrelay.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,9 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -38,8 +36,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -51,8 +47,8 @@ internal fun RuleTable(
     rules: List<Rule>,
     selected: Set<String>,
     reorderable: Boolean,
-    emptyText: String,
     modifier: Modifier,
+    empty: @Composable () -> Unit,
     onOpen: (Rule) -> Unit,
     onToggleSelect: (Rule) -> Unit,
     onReorder: (List<String>) -> Unit,
@@ -93,18 +89,8 @@ internal fun RuleTable(
     }
 
     Column(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().background(tokens.header).padding(start = 16.dp, end = if (reorderable) 96.dp else 48.dp, top = 6.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val style = MaterialTheme.typography.labelMedium
-            Text(stringResource(R.string.trigger), Modifier.weight(0.3f), tokens.secondary, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(stringResource(R.string.replacement), Modifier.weight(0.7f), tokens.secondary, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
         if (rules.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text(emptyText, color = tokens.secondary)
-            }
+            empty()
             return
         }
         LazyColumn(Modifier.fillMaxSize(), listState) {
@@ -119,7 +105,7 @@ internal fun RuleTable(
                 Column(
                     Modifier.zIndex(if (isDragged) 1f else 0f)
                         .graphicsLayer { translationY = if (isDragged) offset else 0f }
-                        .background(if (isSelected || isDragged) tokens.selectedTab else tokens.background),
+                        .background(if (isSelected || isDragged) lerp(tokens.background, tokens.selectedTab, 0.5f) else tokens.background),
                 ) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -145,27 +131,8 @@ internal fun RuleTable(
                             .padding(start = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
-                            Modifier.weight(1f).padding(vertical = 5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                rule.trigger, Modifier.weight(0.3f), if (rule.enabled) tokens.accentText else tokens.secondary, fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                lineHeight = 18.sp,
-                            )
-                            Row(
-                                Modifier.weight(0.7f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    rule.replacement, Modifier.weight(1f),
-                                    if (rule.enabled) tokens.replacement else tokens.secondary, fontSize = 13.sp,
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp,
-                                )
-                                if (!rule.enabled) Text(off, color = tokens.secondary, fontSize = 12.sp)
-                            }
-                        }
+                        Relay(rule.trigger, rule.replacement, Modifier.weight(1f).padding(vertical = 8.dp), rule.enabled)
+                        if (!rule.enabled) Text(off, Modifier.padding(start = 8.dp), tokens.secondary, fontSize = 12.sp)
                         if (reorderable) {
                             Box(
                                 Modifier.size(48.dp).pointerInput(rule.id) {
@@ -183,7 +150,6 @@ internal fun RuleTable(
                             DropdownMenu(open, { open = false }) { menu(rule) { open = false } }
                         }
                     }
-                    HorizontalDivider()
                 }
             }
         }

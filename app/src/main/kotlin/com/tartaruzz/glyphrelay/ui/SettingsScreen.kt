@@ -124,7 +124,7 @@ internal fun SettingsScreen(
             ValueRow(
                 if (settings.blockedApps.isEmpty()) stringResource(R.string.blocked_none)
                 else pluralStringResource(R.plurals.app_count, settings.blockedApps.size, settings.blockedApps.size),
-                stringResource(R.string.blocked_apps),
+                stringResource(R.string.blocked_apps), R.drawable.ic_forward,
             ) { open = Open.BLOCKED }
             ToggleRow(
                 stringResource(R.string.untyped_fields), settings.untypedFields,
@@ -134,24 +134,25 @@ internal fun SettingsScreen(
             SectionTitle(stringResource(R.string.service))
             ValueRow(
                 stringResource(R.string.accessibility_settings_help),
-                stringResource(R.string.accessibility_settings), onOpenPermission,
+                stringResource(R.string.accessibility_settings), R.drawable.ic_forward, onClick = onOpenPermission,
             )
             ValueRow(
-                stringResource(R.string.battery_settings_help), stringResource(R.string.battery_settings), onOpenBattery,
+                stringResource(R.string.battery_settings_help), stringResource(R.string.battery_settings),
+                R.drawable.ic_forward, onClick = onOpenBattery,
             )
 
             SectionTitle(stringResource(R.string.privacy_data))
             ToggleRow(
                 stringResource(R.string.app_lock), settings.appLock && secured, stringResource(R.string.app_lock_help),
             ) { on -> if (secured) onLock(on) else open = Open.NO_LOCK }
-            ValueRow(stringResource(R.string.make_backup)) { open = Open.BACKUP }
-            ValueRow(stringResource(R.string.export_rules), onClick = onExport)
-            ValueRow(stringResource(R.string.import_file), onClick = onImport)
-            ValueRow(stringResource(R.string.delete_all)) { open = Open.DELETE }
+            ValueRow(stringResource(R.string.make_backup), icon = null) { open = Open.BACKUP }
+            ValueRow(stringResource(R.string.export_rules), icon = null, onClick = onExport)
+            ValueRow(stringResource(R.string.import_file), icon = R.drawable.ic_forward, onClick = onImport)
+            ValueRow(stringResource(R.string.delete_all), icon = null, color = LocalTokens.current.error) { open = Open.DELETE }
 
             SectionTitle(stringResource(R.string.help))
-            ValueRow(stringResource(R.string.manual)) { open = Open.MANUAL }
-            ValueRow(stringResource(R.string.show_intro)) { onChange { it.copy(introduced = false) } }
+            ValueRow(stringResource(R.string.manual), icon = R.drawable.ic_forward) { open = Open.MANUAL }
+            ValueRow(stringResource(R.string.show_intro), icon = R.drawable.ic_forward) { onChange { it.copy(introduced = false) } }
 
             SectionTitle(stringResource(R.string.about))
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

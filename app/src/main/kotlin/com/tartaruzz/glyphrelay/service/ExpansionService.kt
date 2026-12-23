@@ -19,6 +19,7 @@ import com.tartaruzz.glyphrelay.domain.insertedAt
 import com.tartaruzz.glyphrelay.domain.planFor
 import com.tartaruzz.glyphrelay.domain.plus
 import com.tartaruzz.glyphrelay.domain.recover
+import com.tartaruzz.glyphrelay.domain.testable
 import com.tartaruzz.glyphrelay.domain.textBeforeSpace
 import com.tartaruzz.glyphrelay.domain.withLateKeys
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -223,7 +224,7 @@ class ExpansionService : AccessibilityService() {
         val settings = app.settings.state.value
         if (!settings.enabled || target in settings.blockedApps) return null
         val rules = app.library.state.value?.rules ?: return null
-        return (if (target == packageName) rules + DEMO_RULE else rules).ifEmpty { null }
+        return (if (target == packageName) rules.testable() + DEMO_RULE else rules).ifEmpty { null }
     }
 
     private fun eligible(node: AccessibilityNodeInfo): Boolean =

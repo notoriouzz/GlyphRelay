@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
@@ -37,13 +38,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tartaruzz.glyphrelay.R
 
 @Composable
@@ -125,9 +129,18 @@ internal fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Opens a choice or screen. With a [label], the value is shown below it. */
+/**
+ * Opens a choice, or another screen with [icon] `ic_forward`. An action has no icon.
+ * With a [label], the value is shown below it.
+ */
 @Composable
-internal fun ValueRow(value: String, label: String? = null, onClick: () -> Unit) {
+internal fun ValueRow(
+    value: String,
+    label: String? = null,
+    @DrawableRes icon: Int? = R.drawable.ic_expand,
+    color: Color = Color.Unspecified,
+    onClick: () -> Unit,
+) {
     val tokens = LocalTokens.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
@@ -136,10 +149,10 @@ internal fun ValueRow(value: String, label: String? = null, onClick: () -> Unit)
     ) {
         Column(Modifier.weight(1f)) {
             if (label != null) Text(label)
-            if (label == null) Text(value)
+            if (label == null) Text(value, color = color)
             else Text(value, color = tokens.secondary, style = MaterialTheme.typography.bodySmall)
         }
-        Icon(painterResource(R.drawable.ic_expand), null, tint = tokens.secondary)
+        if (icon != null) Icon(painterResource(icon), null, tint = tokens.secondary)
     }
 }
 
@@ -150,6 +163,56 @@ internal fun SectionTitle(text: String) {
         color = LocalTokens.current.accentText, style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Medium,
     )
+}
+
+/** A shortcut, drawn as a key of a keyboard. */
+@Composable
+private fun Key(text: String, enabled: Boolean) {
+    val tokens = LocalTokens.current
+    val shape = MaterialTheme.shapes.extraSmall
+    Text(
+        text,
+        Modifier.background(if (enabled) tokens.keyEdge else tokens.border, shape).padding(bottom = 3.dp)
+            .background(if (enabled) tokens.selectedTab else tokens.header, shape).padding(horizontal = 8.dp, vertical = 4.dp),
+        color = if (enabled) tokens.accentText else tokens.secondary, fontSize = 14.sp, lineHeight = 18.sp,
+        fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/**
+ * The key that is typed, the chevron of the logo and the text it becomes. The chevrons of short keys are in one line.
+ * Behind a wide key there is too little room, so the text goes below it.
+ */
+@Composable
+internal fun Relay(trigger: String, text: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val tokens = LocalTokens.current
+    Layout(
+        content = {
+            Key(trigger, enabled)
+            Icon(painterResource(R.drawable.ic_forward), null, Modifier.size(20.dp), if (enabled) tokens.primary else tokens.secondary)
+            Text(
+                text, color = if (enabled) tokens.replacement else tokens.secondary, fontSize = 14.sp, lineHeight = 19.sp,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        },
+        modifier = modifier,
+    ) { (keyPart, arrowPart, textPart), constraints ->
+        val gap = 6.dp.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val key = keyPart.measure(loose)
+        val arrow = arrowPart.measure(loose)
+        val beside = key.width <= constraints.maxWidth * 0.45f
+        val arrowX = if (beside) maxOf(key.width + gap, 78.dp.roundToPx()) else 0
+        val textX = arrowX + arrow.width + gap
+        val result = textPart.measure(loose.copy(maxWidth = (constraints.maxWidth - textX).coerceAtLeast(0)))
+        val line = maxOf(arrow.height, result.height, if (beside) key.height else 0)
+        val top = if (beside) 0 else key.height + gap
+        layout(constraints.maxWidth, top + line) {
+            key.placeRelative(0, if (beside) (line - key.height) / 2 else 0)
+            arrow.placeRelative(arrowX, top + (line - arrow.height) / 2)
+            result.placeRelative(textX, top + (line - result.height) / 2)
+        }
+    }
 }
 
 /** The logo follows the theme chosen in the app. The launcher icon has the same geometry in `ic_logo.xml`. */

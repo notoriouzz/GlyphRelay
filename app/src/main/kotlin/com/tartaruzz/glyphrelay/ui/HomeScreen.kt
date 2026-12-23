@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,10 +19,11 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,6 +33,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,17 +46,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tartaruzz.glyphrelay.R
 import com.tartaruzz.glyphrelay.data.LibraryStore
@@ -69,7 +82,10 @@ import com.tartaruzz.glyphrelay.domain.restore
 import com.tartaruzz.glyphrelay.domain.saveGroup
 import com.tartaruzz.glyphrelay.domain.setEnabled
 import com.tartaruzz.glyphrelay.domain.shiftGroup
+import com.tartaruzz.glyphrelay.domain.testable
 import com.tartaruzz.glyphrelay.domain.visibleRules
+import com.tartaruzz.glyphrelay.domain.worked
+import com.tartaruzz.glyphrelay.service.ExpansionService
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -92,7 +108,11 @@ internal fun HomeScreen(
     onOpenPermission: () -> Unit,
     onOpenSettings: () -> Unit,
     onExport: (Set<String>) -> Unit,
+    created: String?,
+    onCreatedShown: () -> Unit,
     onEdit: (ruleId: String?, duplicate: Boolean) -> Unit,
+    onStarter: (Starter) -> Unit,
+    onTest: (ruleId: String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -100,6 +120,7 @@ internal fun HomeScreen(
     val snackbar = remember { SnackbarHostState() }
     var groupId by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    var searching by rememberSaveable { mutableStateOf(false) }
     var selection by remember { mutableStateOf(emptySet<String>()) }
     var moving by remember { mutableStateOf<Set<String>?>(null) }
     var naming by remember { mutableStateOf<Group?>(null) }
@@ -131,6 +152,21 @@ internal fun HomeScreen(
         }
     }
 
+    val test = stringResource(R.string.test)
+    val fresh = created?.let { id -> library.rules.firstOrNull { it.id == id } }
+    LaunchedEffect(fresh?.id) {
+        if (fresh == null) return@LaunchedEffect
+        try {
+            val result = snackbar.showSnackbar(
+                resources.getString(R.string.rule_saved),
+                test.takeIf { status == ServiceStatus.ON && fresh.enabled }, duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) onTest(fresh.id)
+        } finally {
+            onCreatedShown()
+        }
+    }
+
     fun setEnabled(ids: Set<String>, enabled: Boolean) {
         selection = emptySet()
         scope.launch {
@@ -142,13 +178,19 @@ internal fun HomeScreen(
         }
     }
 
+    fun search(on: Boolean) {
+        searching = on
+        if (!on) query = ""
+    }
+
+    BackHandler(searching) { search(false) }
     BackHandler(selected.isNotEmpty()) { selection = emptySet() }
 
     Surface(Modifier.fillMaxSize()) {
         Box(Modifier.safeDrawingPadding().imePadding()) {
             Column(Modifier.fillMaxSize()) {
                 val top: @Composable (Modifier) -> Unit = { modifier ->
-                    if (selected.isEmpty()) TitleBar(modifier, onOpenSettings) else SelectionBar(
+                    if (selected.isEmpty()) TitleBar(modifier, searching, ::search, onOpenSettings) else SelectionBar(
                         modifier,
                         count = selected.size,
                         onClose = { selection = emptySet() },
@@ -179,28 +221,43 @@ internal fun HomeScreen(
                         onDelete = { deletingGroup = it },
                     )
                 }
+                // Without the service nothing would happen in the field, and the status bar says what is needed.
+                val tryIt: @Composable (Modifier) -> Unit = { modifier ->
+                    if (status == ServiceStatus.ON || status == ServiceStatus.NO_RULES) {
+                        TryBar(modifier, library, settings) { onTest("") }
+                    }
+                }
                 // A phone on its side has little height, so the bars share two rows there.
                 if (LocalConfiguration.current.screenHeightDp < 480) {
-                    for ((left, right) in listOf(top to state, search to tabs)) {
+                    for ((left, right) in listOf(top to state, (if (searching) search else tryIt) to tabs)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             left(Modifier.weight(1f))
                             right(Modifier.weight(1f))
                         }
                     }
                 } else {
-                    for (bar in listOf(top, state, search, tabs)) bar(Modifier.fillMaxWidth())
+                    for (bar in listOf(top, state, if (searching) search else tryIt, tabs)) bar(Modifier.fillMaxWidth())
                 }
                 RuleTable(
                     rules = rules,
                     selected = selected,
                     reorderable = settings.sort == SortOrder.MANUAL && query.isBlank() && selected.isEmpty(),
-                    emptyText = stringResource(if (query.isBlank()) R.string.empty_list else R.string.no_results),
                     modifier = Modifier.weight(1f),
+                    empty = {
+                        if (library.rules.isEmpty() && query.isBlank()) Starters(onStarter)
+                        else Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                stringResource(if (query.isBlank()) R.string.empty_list else R.string.no_results),
+                                color = LocalTokens.current.secondary,
+                            )
+                        }
+                    },
                     onOpen = { onEdit(it.id, false) },
                     onToggleSelect = { selection = if (it.id in selected) selected - it.id else selected + it.id },
                     onReorder = { ids -> scope.launch { store.tryUpdate { it.reorder(ids) } } },
                 ) { rule, close ->
                     MenuItem(R.string.edit, close) { onEdit(rule.id, false) }
+                    if (rule.enabled) MenuItem(R.string.test, close) { onTest(rule.id) }
                     MenuItem(R.string.duplicate, close) { onEdit(rule.id, true) }
                     MenuItem(R.string.copy_replacement, close) {
                         context.getSystemService(ClipboardManager::class.java)
@@ -212,7 +269,6 @@ internal fun HomeScreen(
                     }
                     MenuItem(R.string.delete, close) { delete(setOf(rule.id)) }
                 }
-                HorizontalDivider()
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -259,7 +315,7 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun TitleBar(modifier: Modifier, onOpenSettings: () -> Unit) {
+private fun TitleBar(modifier: Modifier, searching: Boolean, onSearch: (Boolean) -> Unit, onOpenSettings: () -> Unit) {
     Row(
         modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -269,6 +325,8 @@ private fun TitleBar(modifier: Modifier, onOpenSettings: () -> Unit) {
             stringResource(R.string.app_name), Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium,
         )
+        if (searching) IconAction(R.drawable.ic_close, stringResource(R.string.close_search)) { onSearch(false) }
+        else IconAction(R.drawable.ic_search, stringResource(R.string.search_sort)) { onSearch(true) }
         IconAction(R.drawable.ic_settings, stringResource(R.string.settings), onClick = onOpenSettings)
     }
 }
@@ -308,25 +366,82 @@ private fun SelectionBar(
 }
 
 @Composable
-private fun StatusBar(
+internal fun StatusBar(
     modifier: Modifier,
     status: ServiceStatus,
     enabled: Boolean,
     onOpenPermission: () -> Unit,
     onChange: (Boolean) -> Unit,
 ) {
-    Column(modifier.background(LocalTokens.current.header).padding(horizontal = 16.dp)) {
-        ToggleRow(
-            label = stringResource(if (status == ServiceStatus.ON) R.string.active else R.string.inactive),
-            detail = if (status == ServiceStatus.ON) null else stringResource(status.label),
-            checked = enabled,
-            onChange = onChange,
-        )
+    Column(modifier.padding(horizontal = 16.dp)) {
+        // The switch only shows when it decides something. Next to "permission required" it would say the opposite.
+        if (status == ServiceStatus.ON || status == ServiceStatus.OFF) {
+            ToggleRow(stringResource(status.label), enabled, onChange = onChange)
+        } else {
+            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) { Text(stringResource(status.label)) }
+        }
         if (status == ServiceStatus.PERMISSION) {
             Button(
                 onOpenPermission, Modifier.padding(bottom = 8.dp).heightIn(min = 48.dp),
                 shape = MaterialTheme.shapes.small,
             ) { Text(stringResource(R.string.open_settings)) }
+        }
+    }
+}
+
+/** A place to type a shortcut without leaving the list. The arrow opens the test screen with every shortcut. */
+@Composable
+private fun TryBar(modifier: Modifier, library: Library, settings: Settings, onMore: () -> Unit) {
+    val tokens = LocalTokens.current
+    val rules = remember(library) { library.rules.testable().ifEmpty { listOf(ExpansionService.DEMO_RULE) } }
+    var text by rememberSaveable { mutableStateOf("") }
+    var worked by rememberSaveable { mutableStateOf<String?>(null) }
+    TextField(
+        value = text,
+        onValueChange = { new ->
+            val done = rules.firstOrNull { it.worked(text, new) { it.result(settings) } }
+            if (done != null) worked = done.trigger else if (new.isEmpty()) worked = null
+            text = new
+        },
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            .semantics { testTagsAsResourceId = true }.testTag(ExpansionService.TEST_FIELD),
+        placeholder = { Text(stringResource(R.string.try_hint, rules.example().trigger), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        trailingIcon = { IconAction(R.drawable.ic_forward, stringResource(R.string.test_title), onClick = onMore) },
+        supportingText = worked?.let { trigger ->
+            {
+                Text(
+                    stringResource(R.string.try_works, trigger),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }, tokens.accentText,
+                )
+            }
+        },
+        singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        shape = MaterialTheme.shapes.large,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = tokens.header, unfocusedContainerColor = tokens.header,
+            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+        ),
+    )
+}
+
+/** Examples for an empty list. A tap opens the editor with the shortcut filled in. */
+internal enum class Starter(val trigger: Int, val label: Int, val replacement: String = "") {
+    MAIL(R.string.start_mail, R.string.start_mail_text),
+    ADDRESS(R.string.start_address, R.string.start_address_text),
+    DATE(R.string.start_date, R.string.start_date_text, "{date}"),
+}
+
+@Composable
+private fun Starters(onStarter: (Starter) -> Unit) {
+    val tokens = LocalTokens.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Text(stringResource(R.string.start_title), Modifier.padding(16.dp), color = tokens.secondary)
+        for (starter in Starter.entries) {
+            Relay(
+                stringResource(starter.trigger), stringResource(starter.label),
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { onStarter(starter) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
         }
     }
 }
@@ -340,12 +455,14 @@ private fun SearchBar(
     onSort: (SortOrder) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
     Row(
-        modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp),
+        modifier.padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OutlinedTextField(
-            value = query, onValueChange = onQuery, modifier = Modifier.weight(1f), singleLine = true,
+            value = query, onValueChange = onQuery, modifier = Modifier.weight(1f).focusRequester(focus), singleLine = true,
             placeholder = { Text(stringResource(R.string.search)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
             trailingIcon = if (query.isEmpty()) null else {
@@ -424,7 +541,7 @@ private fun Tab(label: String, selected: Boolean, menu: Boolean = false, onClick
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.background(if (selected) tokens.selectedTab else tokens.surface, MaterialTheme.shapes.small)
+            Modifier.background(if (selected) tokens.selectedTab else Color.Transparent, MaterialTheme.shapes.small)
                 .padding(horizontal = 14.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

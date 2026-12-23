@@ -1,6 +1,7 @@
 package com.tartaruzz.glyphrelay.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,7 +18,7 @@ class ExpansionTest {
 
     @Test
     fun consumesLiteralSpaceAndDefaultsToCaseInsensitive() {
-        assertEquals(Expansion("mail1@hotmail.com", 17), planExpansion(sample, "MAIL1", "MAIL1 ", 5, 6))
+        assertEquals(Expansion("Mail1@hotmail.com", 17), planExpansion(sample, "MAIL1", "MAIL1 ", 5, 6))
         assertNull(planExpansion(sample.copy(caseSensitive = true), "MAIL1", "MAIL1 ", 5, 6))
         assertNull(planExpansion(sample, "mail1", "mail1\t", 5, 6))
         assertNull(planExpansion(sample, "mail1", "mail1\n", 5, 6))
@@ -87,6 +88,62 @@ class ExpansionTest {
     }
 
     @Test
+    fun aShortcutWithACapitalStartsTheTextWithACapital() {
+        fun type(text: String, rule: Rule) = planExpansion(rule, text, "$text ", text.length, text.length + 1)?.text
+        val nav = Rule("nav", "naar aanleiding van NS en {week}")
+        assertEquals("naar aanleiding van NS en 53", type("nav", nav))
+        assertEquals("Naar aanleiding van NS en 53", type("Nav", nav))
+        assertEquals("Naar aanleiding van NS en 53", type("NAV", nav))
+        assertEquals("naar aanleiding van NS en 53", type("nAV", nav))
+        assertEquals("Goed. Naar aanleiding van NS en 53", type("Goed. Nav", nav))
+        // A capital further on is a slip, so the text stays as saved.
+        for (slip in listOf("bIjv", "biJv", "bijV", "bIJV")) assertEquals("bijvoorbeeld", type(slip, Rule("bijv", "bijvoorbeeld")))
+        assertEquals("Één", type("Een1", Rule("een1", "één")))
+        // Only a letter at the very start changes, and an exact shortcut keeps its text exactly.
+        assertEquals("2 dagen", type("Dg", Rule("dg", "2 dagen")))
+        assertEquals("iPhone", type("Ip", Rule("Ip", "iPhone", caseSensitive = true)))
+        // The place of the cursor stays the same.
+        assertEquals(Expansion("Beste ,", 6), planExpansion(Rule("bst", "beste {cursor},"), "Bst", "Bst ", 3, 4))
+    }
+
+    @Test
+    fun aKeyboardThatCorrectsTheCapitalsWithTheSpaceStillCounts() {
+        fun type(before: String, text: String, from: Int, added: Int, removed: Int, rule: Rule = Rule("bijv", "bijvoorbeeld")) =
+            textBeforeSpace(text, before, from, added, removed)
+                ?.let { planExpansion(rule, it, text, from + added - 1, from + added, context)?.text }
+        // Measured on a Galaxy S22+ in Compose and in a web editor.
+        assertEquals("al bijvoorbeeld", type("al bIjv", "al bijv ", 4, 4, 3))
+        // The whole word, a new capital at the start, and text behind the cursor.
+        assertEquals("al bijvoorbeeld", type("al bIjv", "al bijv ", 3, 5, 4))
+        assertEquals("Bijvoorbeeld", type("bijv", "Bijv ", 0, 5, 4))
+        assertEquals("bijvoorbeeld x", type("bIjv x", "bijv  x", 1, 4, 3))
+        // Another word, several words, or no space at the end is not a corrected shortcut.
+        assertEquals(null, type("al bijn", "al bijv ", 6, 2, 1))
+        assertEquals(null, type("AL BIJV", "al bijv ", 0, 8, 7))
+        assertEquals(null, type("al bIjv", "al bijvx", 4, 4, 3))
+    }
+
+    @Test
+    fun theTestFieldKnowsEveryRuleThatIsOn() {
+        val rules = listOf(
+            Rule("all", "1", id = "1"), Rule("chat", "2", id = "2", apps = setOf("a")),
+            Rule("Chat", "3", id = "3", apps = setOf("b")), Rule("off", "4", id = "4", enabled = false),
+        )
+        assertEquals(listOf("1", "2"), rules.testable().map(Rule::id))
+        assertEquals("2", rules.testable().planFor("test", "chat", "chat ", 4, 5, context)?.text)
+    }
+
+    @Test
+    fun onlyAReplacedShortcutCountsAsWorked() {
+        val rule = Rule("teh", "the")
+        assertTrue(rule.worked("say Teh ", "say the") { "the" })
+        assertFalse(rule.worked("say th", "say the") { "the" })
+        assertFalse(rule.worked("the teh", "the teh ") { "the" })
+        assertFalse(rule.copy(caseSensitive = true).worked("Teh ", "the") { "the" })
+        assertTrue(rule.worked("Teh ", "The") { "the" })
+    }
+
+    @Test
     fun ruleValidationKeepsTheReplacementOnOneLine() {
         assertEquals(emptySet<RuleProblem>(), Rule("é😀", "À 😀 b").problems())
         assertEquals(setOf(RuleProblem.TRIGGER_EMPTY), Rule("", "A").problems())
@@ -148,7 +205,8 @@ class ExpansionTest {
             val plan = planExpansion(sample, before, typed, index, index + 1) ?: return@repeat
             expanded++
             val kept = typed.take(index - sample.trigger.length)
-            assertEquals(kept + sample.replacement + typed.drop(index + 1), plan.text)
+            val expected = if (typed[kept.length] == 'M') "Mail1@hotmail.com" else sample.replacement
+            assertEquals(kept + expected + typed.drop(index + 1), plan.text)
             assertEquals(kept.length + sample.replacement.length, plan.cursor)
         }
         assertTrue(expanded > 1_000)

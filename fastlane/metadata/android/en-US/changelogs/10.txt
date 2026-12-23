@@ -1,0 +1,6 @@
+- New look with your shortcuts as keys
+- Try a shortcut right on the main screen
+- Start a shortcut with a capital and the text does too
+- New installations start with an example, mvg
+- Set up access and battery step by step with one button
+- Clearer editor

@@ -14,10 +14,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,18 +32,28 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tartaruzz.glyphrelay.R
+import com.tartaruzz.glyphrelay.data.Settings
+import com.tartaruzz.glyphrelay.domain.Rule
+import com.tartaruzz.glyphrelay.domain.shows
 import com.tartaruzz.glyphrelay.service.ExpansionService
 
+/** One step at a time. The main button always does the next thing that is needed. */
 @Composable
 internal fun OnboardingScreen(
     status: ServiceStatus,
+    example: Rule,
+    settings: Settings,
+    unrestricted: Boolean,
     onOpenPermission: () -> Unit,
-    onOpenBattery: () -> Unit,
+    onAllowBattery: () -> Unit,
     onDone: () -> Unit,
 ) {
     val connected = status != ServiceStatus.PERMISSION && status != ServiceStatus.WAITING
+    var skipped by rememberSaveable { mutableStateOf(false) }
+    val battery = connected && !unrestricted && !skipped
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().imePadding()) {
             Column(
@@ -62,60 +72,72 @@ internal fun OnboardingScreen(
                 }
                 Text(stringResource(R.string.intro_what))
 
-                SectionTitle(stringResource(R.string.intro_access_title))
-                Text(stringResource(R.string.intro_access_text))
-                if (connected) {
-                    Text(
-                        stringResource(R.string.intro_access_done),
-                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        color = LocalTokens.current.accentText,
-                    )
-                } else {
-                    Button(
-                        onOpenPermission, Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.small,
-                    ) { Text(stringResource(R.string.intro_access_button)) }
-                    Text(
-                        stringResource(R.string.intro_access_blocked), color = LocalTokens.current.secondary,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                if (connected) Text(
+                    stringResource(R.string.intro_access_done), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = LocalTokens.current.accentText,
+                )
+                when {
+                    !connected -> {
+                        SectionTitle(stringResource(R.string.intro_access_title))
+                        Text(stringResource(R.string.intro_access_text))
+                        Text(
+                            stringResource(R.string.intro_access_blocked), color = LocalTokens.current.secondary,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    battery -> {
+                        SectionTitle(stringResource(R.string.intro_battery_title))
+                        Text(stringResource(R.string.intro_battery_text))
+                    }
+                    else -> {
+                        SectionTitle(stringResource(R.string.intro_try_title))
+                        var text by rememberSaveable { mutableStateOf("") }
+                        TestField(status, example.trigger, example.result(settings), text, { text = it })
+                    }
                 }
-
-                SectionTitle(stringResource(R.string.intro_try_title))
-                TestField(status)
-
-                SectionTitle(stringResource(R.string.intro_battery_title))
-                Text(stringResource(R.string.intro_battery_text))
-                OutlinedButton(
-                    onOpenBattery, Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.small,
-                ) { Text(stringResource(R.string.battery_settings)) }
             }
-            Button(
-                onDone, Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 48.dp),
-                shape = MaterialTheme.shapes.small,
-            ) { Text(stringResource(if (connected) R.string.intro_done else R.string.intro_later)) }
+            val (label, action) = when {
+                !connected -> R.string.intro_access_button to onOpenPermission
+                battery -> R.string.intro_battery_button to onAllowBattery
+                else -> R.string.intro_done to onDone
+            }
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Button(
+                    action, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.small,
+                ) { Text(stringResource(label)) }
+                if (!connected || battery) TextButton(
+                    { if (connected) skipped = true else onDone() }, Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(if (connected) R.string.intro_battery_skip else R.string.intro_later)) }
+            }
         }
     }
 }
 
-/** The only field in this app that the service may change. It always knows the demo rule. */
+/** The only field in this app that the service may change. It knows every rule that is on, and the demo rule. */
 @Composable
-private fun TestField(status: ServiceStatus) {
-    val demo = ExpansionService.DEMO_RULE
-    var text by rememberSaveable { mutableStateOf("") }
-    val works = demo.replacement in text
+internal fun TestField(
+    status: ServiceStatus,
+    trigger: String,
+    expected: String,
+    text: String,
+    onText: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = true,
+) {
+    val works = text.shows(expected)
     OutlinedTextField(
-        value = text, onValueChange = { text = it }, singleLine = true,
-        modifier = Modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }.testTag(ExpansionService.TEST_FIELD),
+        value = text, onValueChange = onText, singleLine = singleLine, maxLines = if (singleLine) 1 else 5,
+        modifier = modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }.testTag(ExpansionService.TEST_FIELD),
         label = { Text(stringResource(R.string.intro_try_field)) },
         supportingText = {
             Text(
                 when {
                     works -> stringResource(R.string.intro_try_works)
                     status == ServiceStatus.ON || status == ServiceStatus.NO_RULES ->
-                        stringResource(R.string.intro_try_help, demo.trigger, demo.replacement)
+                        stringResource(R.string.intro_try_help, trigger, expected)
                     else -> stringResource(status.label)
                 },
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, maxLines = 4, overflow = TextOverflow.Ellipsis,
             )
         },
     )

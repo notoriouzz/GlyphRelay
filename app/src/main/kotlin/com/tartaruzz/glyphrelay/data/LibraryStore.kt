@@ -18,6 +18,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** The shortcut that a new installation starts with. After that it is a rule like any other. */
+internal const val FIRST_TRIGGER = "mvg"
+
 /** Keeps the library in SQLite and an immutable copy in memory for the service. */
 internal class LibraryStore(private val context: Context, name: String = "library.db") {
     private val database = object : SQLiteOpenHelper(context, name, null, 1) {
@@ -35,7 +38,8 @@ internal class LibraryStore(private val context: Context, name: String = "librar
                     apps TEXT, note TEXT NOT NULL, created_at INTEGER NOT NULL,
                     modified_at INTEGER NOT NULL, position INTEGER NOT NULL)""",
             )
-            legacyRule()?.let { db.insertOrThrow("rules", null, it.toValues()) }
+            // Android calls this once, for a new installation. An update or a deleted rule never brings the first rule back.
+            db.insertOrThrow("rules", null, (legacyRule() ?: firstRule()).toValues())
         }
 
         override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = Unit
@@ -122,6 +126,11 @@ internal class LibraryStore(private val context: Context, name: String = "librar
         } finally {
             db.endTransaction()
         }
+    }
+
+    private fun firstRule(): Rule {
+        val now = System.currentTimeMillis()
+        return Rule(FIRST_TRIGGER, "Met vriendelijke groet", id = UUID.randomUUID().toString(), createdAt = now, modifiedAt = now)
     }
 
     private fun legacyRule(): Rule? {

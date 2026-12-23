@@ -1,5 +1,6 @@
 package com.tartaruzz.glyphrelay
 
+import android.annotation.SuppressLint
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.ActivityManager
@@ -14,6 +15,7 @@ import android.hardware.biometrics.BiometricPrompt
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.CancellationSignal
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
@@ -43,6 +45,9 @@ import com.tartaruzz.glyphrelay.ui.LockScreen
 import com.tartaruzz.glyphrelay.ui.OnboardingScreen
 import com.tartaruzz.glyphrelay.ui.ServiceStatus
 import com.tartaruzz.glyphrelay.ui.SettingsScreen
+import com.tartaruzz.glyphrelay.ui.Starter
+import com.tartaruzz.glyphrelay.ui.TestScreen
+import com.tartaruzz.glyphrelay.ui.example
 import com.tartaruzz.glyphrelay.ui.StoreFailedDialog
 import com.tartaruzz.glyphrelay.ui.TransferDialogs
 import java.time.LocalDate
@@ -52,6 +57,8 @@ class MainActivity : ComponentActivity() {
     private var allowed by mutableStateOf(false)
     /** Without a screen lock there is nothing to ask for, and the app must not become unreachable. */
     private var secured by mutableStateOf(false)
+    /** Whether Android already lets the app run without battery limits. */
+    private var unrestricted by mutableStateOf(false)
     private var prompted = false
 
     private val createFile = registerForActivityResult(CreateFile) { app.transfer.write(contentResolver, it) }
@@ -73,6 +80,11 @@ class MainActivity : ComponentActivity() {
             // Null means no editor. An empty id means a new rule.
             var editing by rememberSaveable { mutableStateOf<String?>(null) }
             var duplicate by rememberSaveable { mutableStateOf(false) }
+            // The example that a new rule starts from, and a new rule that has not been announced yet.
+            var starter by rememberSaveable { mutableStateOf<Starter?>(null) }
+            var created by rememberSaveable { mutableStateOf<String?>(null) }
+            // Null means no test screen. An empty id means no rule in particular.
+            var testing by rememberSaveable { mutableStateOf<String?>(null) }
             var inSettings by rememberSaveable { mutableStateOf(false) }
             // The rules to export. Empty means the dialog asks which ones.
             var exporting by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
@@ -118,8 +130,11 @@ class MainActivity : ComponentActivity() {
                     when {
                         !settings.introduced -> OnboardingScreen(
                             status = status,
+                            example = library.rules.example(),
+                            settings = settings,
+                            unrestricted = unrestricted,
                             onOpenPermission = { open(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
-                            onOpenBattery = { open(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) },
+                            onAllowBattery = ::allowBattery,
                             onDone = { app.settings.update { it.copy(introduced = true) } },
                         )
                         target != null -> {
@@ -127,9 +142,11 @@ class MainActivity : ComponentActivity() {
                             EditorScreen(
                                 app.library, library, settings,
                                 source = rule ?: Rule(
-                                    "", "", keepSpace = settings.keepSpace, caseSensitive = settings.caseSensitive,
+                                    starter?.let { stringResource(it.trigger) }.orEmpty(), starter?.replacement.orEmpty(),
+                                    keepSpace = settings.keepSpace, caseSensitive = settings.caseSensitive,
                                 ),
                                 isNew = rule == null || duplicate,
+                                onCreated = { created = it },
                             ) { editing = null }
                         }
                         inSettings -> SettingsScreen(
@@ -147,6 +164,13 @@ class MainActivity : ComponentActivity() {
                             onDeleteAll = { getSystemService(ActivityManager::class.java).clearApplicationUserData() },
                             onBack = { inSettings = false },
                         )
+                        testing != null -> TestScreen(
+                            library, settings, status,
+                            ruleId = testing.orEmpty(),
+                            onSettings = app.settings::update,
+                            onOpenPermission = { open(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
+                            onBack = { testing = null },
+                        )
                         // Keeps the chosen tab, search and scroll position while another screen is open.
                         else -> screens.SaveableStateProvider("home") {
                             HomeScreen(
@@ -158,7 +182,11 @@ class MainActivity : ComponentActivity() {
                                 onOpenPermission = { open(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
                                 onOpenSettings = { inSettings = true },
                                 onExport = { exporting = ArrayList(it) },
-                                onEdit = { id, copy -> duplicate = copy; editing = id.orEmpty() },
+                                created = created,
+                                onCreatedShown = { created = null },
+                                onEdit = { id, copy -> starter = null; duplicate = copy; editing = id.orEmpty() },
+                                onStarter = { starter = it; duplicate = false; editing = "" },
+                                onTest = { testing = it },
                             )
                         }
                     }
@@ -217,6 +245,7 @@ class MainActivity : ComponentActivity() {
         secured = getSystemService(KeyguardManager::class.java).isDeviceSecure
         // Once per visit. After a cancel the user taps Unlock, so the prompt cannot keep coming back.
         if (app.settings.state.value.appLock && secured && !app.unlocked.value && !prompted) unlock()
+        unrestricted = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         val component = ComponentName(this, ExpansionService::class.java)
         allowed = getSystemService(AccessibilityManager::class.java)
             .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
@@ -224,6 +253,10 @@ class MainActivity : ComponentActivity() {
                 service.resolveInfo.serviceInfo.let { ComponentName(it.packageName, it.name) == component }
             }
     }
+
+    /** Android asks the user itself. Google Play limits this request to some kinds of apps, see docs/DEVELOPMENT.md. */
+    @SuppressLint("BatteryLife")
+    private fun allowBattery() = open(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:$packageName")
 
     private fun open(action: String, url: String? = null) {
         try {

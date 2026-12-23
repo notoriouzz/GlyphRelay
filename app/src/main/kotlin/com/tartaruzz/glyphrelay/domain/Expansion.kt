@@ -101,10 +101,18 @@ internal fun String.insertedAt(base: Expansion): String? {
 
 internal const val NO_BREAK_SPACE = '\u00A0'
 
-/** The field before this edit when the edit is one typed space. Null for every other edit. */
+/**
+ * The field before this edit when the edit is one typed space. A keyboard can correct the capitals of the last word
+ * in the same edit. The corrected word then counts as typed. Null for every other edit.
+ */
 internal fun textBeforeSpace(text: String, before: String, from: Int, added: Int, removed: Int): String? {
     fun isSpace(index: Int) = text.getOrNull(index).let { it == ' ' || it == NO_BREAK_SPACE }
-    if (removed != 0) return null
+    if (removed != 0) {
+        val space = from + added - 1
+        if (from < 0 || added != removed + 1 || before.length + 1 != text.length || !isSpace(space)) return null
+        val corrected = text.removeRange(space, space + 1)
+        return corrected.takeIf { it.equals(before, ignoreCase = true) && it.substring(from, space).none(Char::isWhitespace) }
+    }
     if (before.length + added == text.length) return before.takeIf { added == 1 && isSpace(from) }
     // Chromium ignores a space at the end of a web editor and repeats the edit before it: the last letter,
     // together with the space in front of a word of one letter.
@@ -122,6 +130,28 @@ internal fun List<Rule>.planFor(
 ): Expansion? = filter { it.enabled && (it.apps == null || app in it.apps) }
     .sortedByDescending { it.trigger.length }
     .firstNotNullOfOrNull { planExpansion(it, before, after, spaceIndex, cursor, context) }
+
+/**
+ * The rules as they work in the test field of GlyphRelay. Rules for chosen apps work there too. Chosen apps can give
+ * one shortcut two meanings, and then the first one counts.
+ */
+internal fun List<Rule>.testable(): List<Rule> =
+    filter(Rule::enabled).distinctBy { if (it.caseSensitive) it.trigger else it.trigger.lowercase() }
+        .map { it.copy(apps = null) }
+
+/** The same text with a capital as first letter. A text that starts with something else stays as it is. */
+internal fun String.capitalized(): String {
+    if (isEmpty()) return this
+    val first = codePointAt(0)
+    return String(Character.toChars(Character.toTitleCase(first))) + drop(Character.charCount(first))
+}
+
+/** True when this field shows the [result] of a rule, with or without the capital that typing can give it. */
+internal fun String.shows(result: String): Boolean = result in this || result.capitalized() in this
+
+/** True when this edit of the test field turned the shortcut into the [result]. Typing the result itself does not count. */
+internal fun Rule.worked(old: String, new: String, result: () -> String): Boolean =
+    old.contains(trigger, ignoreCase = !caseSensitive) && result().let { !old.shows(it) && new.shows(it) }
 
 internal fun planExpansion(
     rule: Rule,
@@ -152,7 +182,10 @@ internal fun planExpansion(
         if (before[index] != after[afterIndex]) return null
     }
 
-    val rendered = rule.replacement.render(context)
+    val rendered = rule.replacement.render(context).let {
+        // An exact shortcut can have a rule of its own for each spelling, so its text stays exactly as saved.
+        if (!rule.caseSensitive && Character.isUpperCase(after.codePointAt(start))) it.copy(text = it.text.capitalized()) else it
+    }
     val insertion = if (rule.keepSpace) rendered.text + " " else rendered.text
     val result = after.replaceRange(start, cursor, insertion)
     if (result == after) return null

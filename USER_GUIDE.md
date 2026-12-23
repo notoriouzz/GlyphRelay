@@ -9,23 +9,27 @@ The main screen shows your rules in two columns: the **shortcut** you type and t
 1. Open GlyphRelay and follow the introduction.
 2. Tap **I agree, open settings**, go to the installed apps and turn on GlyphRelay. On some phones these are called "Downloaded apps".
 3. Is the switch grey? Open the app info of GlyphRelay, tap **⋮** and choose **Allow restricted settings**. Then try again.
-4. Go back to GlyphRelay. The main screen shows **Active** when everything is ready.
+4. Go back to GlyphRelay and tap **Allow unrestricted battery**, then **Allow**. This keeps the phone from stopping GlyphRelay in the background. You can skip this step.
+5. Try `mvg` and tap **Start**. The main screen shows **Active** when everything is ready.
 
 The switch on the main screen pauses all shortcuts without removing the access.
 
 ## Shortcuts
 
-Tap **+ New rule**, fill in the shortcut and the replacement, and tap **Save**.
+Tap **+ New rule**, fill in the shortcut and the replacement, and tap **Save**. A new installation starts with one rule, `mvg` for "Met vriendelijke groet". You can change or delete it. Without any rules, the list offers a few examples.
+
+Type a shortcut in the field at the top of the main screen to try it. The arrow in that field opens a list of all your shortcuts, and a check mark appears next to each one that worked.
 
 - A shortcut works when you type it as a separate word and then type a space. With `mail1` as shortcut, `xmail1` does nothing.
 - Pick a shortcut you never use as a normal word, for example with a number at the end.
 - A shortcut has at most 64 characters and no spaces. A replacement is on one line and has at most 1000 characters.
 - **Keep the space** leaves the space you typed after the replacement. When it is off, the space disappears.
-- **Match capitals exactly** makes `Mail1` and `mail1` different shortcuts.
+- Start the shortcut with a capital and the text starts with one too. With `asap` for "as soon as possible", `Asap` gives "As soon as possible". Only the first letter changes, and the saved rule stays as it is.
+- **Match capitals exactly** makes `Mail1` and `mail1` different shortcuts. Their text then always stays exactly as you saved it.
 - **Rule is on** turns one rule off without deleting it.
 - **Note** is only for you. It is never inserted.
 
-Under **⋮** next to a rule you can edit, duplicate, copy, move, turn off or delete it. Press and hold a rule to select several at once. After deleting, **Undo** brings back what you deleted last.
+Under **⋮** next to a rule you can edit, test, duplicate, copy, move, turn off or delete it. **Test** is there for rules that are on. Rules for chosen apps work in the test field too. Press and hold a rule to select several at once. After deleting, **Undo** brings back what you deleted last.
 
 ## Date, time and cursor
 

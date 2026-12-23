@@ -14,6 +14,7 @@
 - **Shortcuts in your other apps.** Type `mail1` and a space, and your full email address appears. A shortcut only works as a separate word, so `xmail1` does nothing.
 - **Your own keyboard stays.** GlyphRelay is not a keyboard. It works next to the one you already use.
 - **Groups, search and sorting.** Keep work and private apart, and change several rules at once.
+- **Capitals follow along.** Type `Asap` instead of `asap` and the text starts with a capital too.
 - **Per app.** A rule works in all apps or only in apps you choose. You can also block apps where nothing may ever be replaced.
 - **Date, time and week number.** `{date}` becomes today, `{date+1}` tomorrow. `{cursor}` sets where you continue typing.
 - **Undo with backspace.** Press backspace right after a replacement and your shortcut comes back. You turn this on in the settings.

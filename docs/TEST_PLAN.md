@@ -239,3 +239,37 @@ Known limits:
 - Android 10 to 12 write the whole field, so formatting can disappear there. Those versions are still untested.
 - Autocorrect of the keyboard can change a shortcut before GlyphRelay sees it.
 - Undo with backspace was not checked in web editors. TalkBack, Brave, Chrome, the Samsung keyboard and SwiftKey were not tested.
+
+## v1.1.0 results on 23 December 2026
+
+Unsigned release build `artifacts/GlyphRelay-1.1.0-unsigned.apk`, SHA-256 `cef57329396a76fa5265c467414c91fc41e1c80e2d8ab085167782fb23018188`. The UI tests ran in the debug app `com.tartaruzz.glyphrelay.debug`, next to the released app, which kept its rule and its access. The debug app was removed afterwards.
+
+| Check | Where | Result |
+| --- | --- | --- |
+| 44 unit tests and lint, with capitals at the start, in a sentence, with accents and for exact rules, and capitals further on in a shortcut (`bIjv`) | PC | Pass, 0 lint errors |
+| 34 device tests for the screens, storage and files | Samsung Galaxy S22+, Android 17 | Pass |
+| New installation has `mvg` switched on, and a deleted `mvg` stays away after a restart of the storage | Samsung Galaxy S22+ | Pass |
+| Main screen in both themes, with a wide shortcut, a switched-off rule, letters at 200% and in landscape | Samsung Galaxy S22+ | Looked at on the screen, as designed |
+| Introduction: the battery button shows the question of Android, Allow exempts the app, and the introduction goes on to the test field by itself | Samsung Galaxy S22+, debug app, accessibility access simulated | Pass |
+| All 44 screens, menus and dialogs in Dutch, in both themes, with the service and replacements simulated | Samsung Galaxy S22+ | Photographed, and approved by the owner on 23 December 2026 |
+
+A first signed build, SHA-256 `2f267de193542ec12c28dba7192f362210d470b838e664a11388e5b3697c787a`, was installed over v1.0.1 on the Galaxy S22+ and tested with its on-screen keyboard:
+
+| Check | Result |
+| --- | --- |
+| Update from v1.0.1 | Pass. The rule and the access stayed, the app was Active, no `mvg` was added |
+| Test field on the main screen and the test screen with check marks | Pass |
+| `bijv` and `Bijv` in a plain field, a Compose field and a web editor | Pass, bold text stayed. In Compose at full tapping speed one of nine capitals was lost, not reproduced in six more tries |
+| Password field in Compose | Not touched |
+| `bIjv` in the test field, a Compose field and a web editor | Failed. The keyboard corrects it to `bijv` in the same edit as the space. Fixed in the final build |
+
+The final signed build is `artifacts/GlyphRelay-1.1.0.apk`, SHA-256 `5c4753d107f7ed88a22b9c56085355c741ec492bb4c1b2bc741b04549ae2acf2`. It has the key of v1.0.1 and the contents of the unsigned build above. On the same phone:
+
+| Check | Result |
+| --- | --- |
+| `bIjv`, `biJv` and `Bijv` in the test field on the main screen | Pass |
+| `bIjv` and `Bijv` in a plain field, a Compose field and a web editor, `bijV` in Compose | Pass, bold text stayed |
+| `bIjv` in a password field in Compose | Not touched |
+| Rule and access after the update, crashes | Kept, no crashes. The test rule was removed afterwards |
+
+The nine tests with the real service did not run, because they need an emulator. TalkBack, Gboard, the Samsung keyboard, SwiftKey, Firefox and Android 10 to 12 were not checked with this version.

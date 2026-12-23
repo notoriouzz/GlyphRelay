@@ -10,4 +10,4 @@ adb="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}/platform-tools/adb"
 "$adb" -s "$serial" install -r -t app/build/outputs/apk/debug/app-debug.apk
 "$adb" -s "$serial" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 "$adb" -s "$serial" install -r -t fixture/build/outputs/apk/debug/fixture-debug.apk
-"$adb" -s "$serial" shell am instrument -w com.tartaruzz.glyphrelay.test/androidx.test.runner.AndroidJUnitRunner | tee /dev/stderr | grep -q '^OK ('
+"$adb" -s "$serial" shell am instrument -w com.tartaruzz.glyphrelay.debug.test/androidx.test.runner.AndroidJUnitRunner | tee /dev/stderr | grep -q '^OK ('

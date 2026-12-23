@@ -12,6 +12,8 @@ On Android 13 and later, GlyphRelay replaces the shortcut through the same conne
 
 Nothing you type is stored, logged or sent.
 
+The introduction can ask Android to let GlyphRelay run without battery limits. Android shows the question and you decide. It gives the app no access to any data.
+
 ## What the app stores
 
 Your rules, groups and settings are in the private storage of the app. Android keeps other apps out and encrypts that storage together with the rest of the phone. GlyphRelay adds no encryption of its own there, because the service has to read the rules while the phone is in use. Android cloud backup and phone-to-phone transfer are turned off for this app.

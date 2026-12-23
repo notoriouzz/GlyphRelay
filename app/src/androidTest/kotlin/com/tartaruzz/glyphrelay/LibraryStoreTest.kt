@@ -64,7 +64,18 @@ class LibraryStoreTest {
         }
         assertEquals(expected, store.state.value)
         assertEquals(expected, reopen(store))
-        assertEquals(1, expected.rules.size)
+        assertEquals(listOf("mvg", "a"), expected.rules.map(Rule::trigger))
+    }
+
+    @Test
+    fun aNewInstallationStartsWithOneRuleThatStaysDeleted() = runBlocking {
+        val store = LibraryStore(context, name)
+        val rule = store.load().rules.single()
+        assertEquals(listOf("mvg", "Met vriendelijke groet", true, null), listOf(rule.trigger, rule.replacement, rule.enabled, rule.apps))
+        assertEquals(rule, reopen(store).rules.single())
+        val again = LibraryStore(context, name)
+        again.update { it.delete(setOf(rule.id)) }
+        assertEquals(Library(), reopen(again))
     }
 
     @Test
@@ -86,7 +97,7 @@ class LibraryStoreTest {
         assertTrue(store.failed.value)
         assertNull(store.state.value)
         assertTrue(file.delete())
-        assertEquals(Library(), store.tryLoad())
+        assertEquals(listOf("mvg"), store.tryLoad()?.rules?.map(Rule::trigger))
         store.close()
     }
 

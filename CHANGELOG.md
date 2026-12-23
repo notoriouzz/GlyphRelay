@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.1.0 new look, a test field and capitals
+
+- New look: a shortcut is a key, and the chevron of the logo points to the text it becomes. The grey bars and column titles are gone, and search and sort are behind one icon.
+- The main screen has a field to try a shortcut right away.
+- Start a shortcut with a capital and the text starts with one too: `asap` gives "as soon as possible" and `Asap` gives "As soon as possible". Rules that match capitals exactly keep their text as saved.
+- A shortcut also works when the keyboard corrects its capitals together with the space, such as `bIjv` to `bijv`.
+- A new installation starts with the shortcut `mvg` for "Met vriendelijke groet". It does not come back after you delete it, and an update does not add it.
+- The introduction shows one step at a time, and its main button always does the next one: allow access, allow unrestricted battery with one tap, and try a shortcut. The battery step can be skipped.
+- The app now has the `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permission, only to show that question of Android. It still has no internet permission.
+- An empty list offers examples for an email address, an address and the date.
+- A test screen lists all your shortcuts, and a check mark shows which ones worked. You open it with the arrow in the test field, after saving a new rule and under the three dots. Rules for chosen apps work there too.
+- A long replacement wraps in the editor, up to five lines at a time.
+- A new rule opens the keyboard right away. The keyboard no longer corrects a shortcut and has a Next key.
+- Save always responds, says what is missing and goes to that field.
+- The main screen only shows the switch when it decides something. Without access it shows what is needed.
+- In the settings, an arrow to the right opens another screen. Delete all data is red.
+- The debug build is an app of its own, so tests on a phone never touch the rules of the released app.
+
 ## v1.0.1 fast typing, formatting and fixes
 
 - Shortcuts keep up when you type on quickly, and letters no longer disappear or move. Tested with Gboard and HeliBoard.

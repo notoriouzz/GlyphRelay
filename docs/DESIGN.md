@@ -71,7 +71,7 @@ A failed save changes nothing, shows one message and keeps the editor open with 
 
 ## Midnight Pro
 
-The full interface follows the approved compact table layout in [the specification](GlyphRelay_Masterprompt.md). Use flat surfaces, Roboto system type, subdued separators, 6–12 dp radius, 48 dp touch targets, and support font scaling. Use a two-column trigger/replacement table near 30/70, with trailing actions, compact status and switch, and a bottom rule count and new-rule button. The geometry is shared by light and dark modes.
+The colors and sizes follow [the specification](GlyphRelay_Masterprompt.md). The owner replaced its table layout with the relay design below in v1.1.0. Use flat surfaces, Roboto system type, subdued separators, 6–12 dp radius, 48 dp touch targets, and support font scaling. Rows have trailing actions. The status and switch are compact, and the rule count and new-rule button are at the bottom. The geometry is shared by light and dark modes.
 
 | Role | Dark | Light |
 | --- | --- | --- |
@@ -90,6 +90,30 @@ The full interface follows the approved compact table layout in [the specificati
 Use the specified T and chevron geometry in a 64 by 64 viewBox, with system-adaptive and monochrome launcher variants. Check text contrast at 4.5:1 or above and preserve accessible names and focus order.
 
 UI/UX Pro Max 2.15.0 was available globally. The low-motion, high-density search returned Flat Design, Roboto, and visible-focus guidance. The Jetpack Compose search supported semantic labels, shared typography, and stable test selectors. The approved Midnight Pro tokens and layout govern implementation.
+
+### Relay design
+
+- A shortcut is a flat key with a 3 dp lower edge. The chevron of the logo hands it over to the text. The same pair is used in the list, the test screen and the examples. This is the only decorated element.
+- The chevrons of short keys line up at 78 dp, also in a row with the label Off. When a key takes more than 45%, the text goes below it.
+- There are no bars, column titles or lines between rows. Search and sort are behind one icon, and take the place of the test field while they are open.
+- The test field is only there when the service can act on it.
+- The test field and the introduction name `mvg` while that rule is on, otherwise the first rule that works.
+- A selected row has half the color of a key, so the keys stay visible.
+
+### Capitals and the first rule
+
+- A shortcut typed with a capital as first character gives a text with a capital as first letter. It changes the outcome after the codes are filled in, never the stored rule. A text that starts with a digit or sign stays as it is. Rules that match capitals exactly are left out, because they can have a rule for each spelling.
+- `mvg` is written when Android creates the database, which happens once per installation. An update keeps the database, so it adds nothing, and a deleted rule stays away. Delete all data makes the app new again, including this rule.
+
+### First use and the editor
+
+- A screen has one filled button, for the step that makes the app useful. The introduction shows one step at a time: accessibility access, unrestricted battery and the test field. The button does the step that is next, and moves on by itself when the user comes back. Going on without a step is a text button. The battery step is left out when Android already allows it.
+- The status bar shows one line. The switch is only there when it decides something, so never next to "permission required".
+- An empty list offers three examples. They open the editor with the shortcut filled in, and nothing is saved before the user does.
+- Save is never disabled. It shows what is missing at the field and moves the focus there. Missing input is not marked before the first try.
+- A replacement is still one line of text. The field wraps it to at most five visible lines.
+- The test field in the introduction and on the test screen is the only field in GlyphRelay that the service changes. Every rule that is on works there, also a rule for chosen apps. The test screen marks a shortcut only after the field really replaced it, and stores nothing.
+- A down arrow opens a choice, a right arrow another screen, and an action has no arrow.
 
 ## Observed compatibility
 

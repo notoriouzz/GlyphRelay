@@ -9,6 +9,8 @@
 
     <!-- Only for the optional app lock. Android checks the fingerprint or PIN itself. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Only lets the introduction show the question of Android. The user decides there. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:name=".GlyphRelayApplication"
